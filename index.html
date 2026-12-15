@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Туристик">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no">
+<meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -88,7 +89,8 @@ h2.sec{font-family:var(--serif);font-weight:300;font-size:30px;line-height:1.15}
 .info{display:block;width:100%;padding:14px 0;border-bottom:1px solid var(--line)}
 .info:last-child{border-bottom:0}
 .info b{display:block;font-weight:500;font-size:17px}
-.info span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--mute)}
+.infob span{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line;overflow-wrap:anywhere;font-size:17px;line-height:1.4}
+.infob span.q{color:var(--mute)}
 
 /* дни */
 .chips{display:flex;gap:8px;margin:18px 0 6px}
@@ -216,6 +218,36 @@ textarea.inp{resize:vertical;line-height:1.4}
 #nsbar[hidden]{display:none}
 #nsbar button{min-height:32px;color:var(--terra);text-decoration:underline;text-underline-offset:4px}
 .cover h1,.row .t,.pc .t,.ev .t,#sheet h2,.info b,.sp .l1{overflow-wrap:anywhere}
+/* без фото: тонкий рисунок по типу места вместо тонированного блока */
+.ph.em{background:#ebe3d3;display:flex;align-items:center;justify-content:center}
+.ill{width:44%;height:60%;max-width:64px;max-height:64px;fill:none;stroke:#8d8873;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+.ill *{vector-effect:non-scaling-stroke}
+.row .ph.em .ill,.ev .ph.em .ill{max-width:34px;max-height:34px}
+.php{position:absolute;right:5px;bottom:5px;width:22px;height:22px;border-radius:50%;background:var(--terra);color:#fff;font-size:18px;line-height:21px;text-align:center;font-weight:300;box-shadow:0 2px 6px -2px rgba(120,60,30,.5)}
+.pc .ph .php{right:10px;bottom:10px;width:30px;height:30px;font-size:24px;line-height:28px}
+.sph.em{flex-direction:column;gap:6px}
+.sph.em .ill{height:46px;width:46px}
+.addp{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px}
+.addp b{width:44px;height:44px;border-radius:50%;background:var(--terra);color:#fff;font-weight:300;font-size:28px;line-height:42px;text-align:center}
+.cred{color:var(--mute);font-size:14px;margin:-8px 0 10px}
+.cred a{color:var(--mute);text-underline-offset:3px}
+.lnk.wk{color:var(--mute);text-align:center;margin-top:0}
+.wkoff{display:block;text-align:center;color:var(--olive2);min-height:44px;line-height:44px}
+.wkg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 6px}
+.wkg button{display:block;width:100%;aspect-ratio:4/3;background:#e5dcc8 center/cover no-repeat;border-radius:2px}
+.wkg small{display:block;color:var(--mute);font-size:13px;line-height:1.3;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick.cr b{font-size:19px;overflow-wrap:anywhere}
+/* доработка 3: «Мои поездки», план на «Поездке» */
+.cover .bar{padding:10px 8px 0 12px}
+.mytrips{display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:22px;background:rgba(243,239,230,.94);color:var(--ink);font-size:16px;font-weight:500;line-height:1;box-shadow:0 4px 14px -6px rgba(30,25,18,.45)}
+.dayh{margin-top:12px}
+.dayh h2.sec button{text-align:left}
+.night{display:flex;align-items:baseline;gap:6px;width:100%;min-height:44px;padding:10px 0;border-bottom:1px solid var(--line);font-size:16px;color:var(--olive)}
+.night b{font-weight:500;color:var(--ink);overflow-wrap:anywhere}
+.nodates{margin-top:16px}
+.tc .ph{height:150px}
+.tc .s{white-space:normal}
+.pl{color:var(--olive)}
 </style>
 </head>
 <body>
@@ -231,87 +263,119 @@ textarea.inp{resize:vertical;line-height:1.4}
 <input type="file" id="fNote" accept="image/*" multiple hidden>
 <input type="file" id="fOpen" hidden>
 <script>
-// ПРИМЕР «Туристика». Заведения и отели ВЫМЫШЛЕННЫЕ, районы и координаты приблизительные.
+// ПРИМЕР «Туристика»: Новый год в Суздале. Гостевые дома и заведения ВЫМЫШЛЕННЫЕ (без адресов и телефонов).
+// Достопримечательности настоящие; часы работы и цены билетов намеренно не указаны.
+// Фото — Wikimedia Commons (свободные лицензии), лежат в primer/ и грузятся только при открытии примера.
 window.DEMO = {
   v: 2,
-  trip: { title: "Лиссабон на четыре дня", country: "Португалия", city: "Лиссабон",
-    dateFrom: "2027-03-12", dateTo: "2027-03-15", currency: "EUR", rate: 105, rates: { EUR: 105, USD: 95 }, budgetTotal: 1400, cover: null },
+  trip: { title: "Новый год в Суздале", country: "Россия", city: "Суздаль",
+    dateFrom: "2026-12-30", dateTo: "2027-01-03", currency: "RUB", budgetTotal: 140000, cover: "pr-oblozhka" },
   stays: [
-    { id: "s1", name: "Casa Alfama", address: "Rua de São Miguel 18, Alfama", from: "2027-03-12", to: "2027-03-14",
-      checkin: "14:00", checkout: "11:00", price: 310, paid: true, phone: "+351 21 000 00 01", links: [{ url: "https://example.com/casa-alfama", label: "Сайт" }],
-      notes: "Код от двери придёт за день до заезда. Третий этаж, лифта нет. Завтрак включён.", lat: 38.7110, lng: -9.1295 },
-    { id: "s2", name: "Hotel Baixa Luz", address: "Rua da Prata 120, Baixa", from: "2027-03-14", to: "2027-03-15",
-      checkin: "15:00", checkout: "12:00", price: 145, paid: false, phone: "+351 21 000 00 02", links: [{ url: "https://example.com/baixa-luz", label: "Сайт" }],
-      notes: "Рядом метро Baixa-Chiado. Багаж можно оставить после выезда.", lat: 38.7107, lng: -9.1380 }
+    { id: "s1", name: "Гостевой дом у Каменки", address: "Суздаль, у реки Каменки", from: "2026-12-30", to: "2027-01-03",
+      checkin: "14:00", checkout: "12:00", price: 56000, paid: true, links: [], photo: "pr-gostevoy",
+      notes: "Четыре ночи. Печь, самовар, валенки на всех. Баню на 31-е заказали отдельно." },
+    { id: "s2", name: "Изба с баней", address: "Суздаль, тихая улица у Кремля", from: "2026-12-30", to: "2027-01-03",
+      checkin: "", checkout: "", paid: false, links: [], photo: "pr-izba",
+      notes: "Запасной вариант, не оплачено. Баня на дровах, до Кремля пешком." }
   ],
   restaurants: [
-    { id: "r1", cat: "Завтраки", name: "Padaria do Largo", cuisine: "Пекарня", check: 8, hours: "08:00–17:00", address: "Largo das Portas do Sol 4", lat: 38.7118, lng: -9.1306, links: [{ url: "https://example.com/padaria/menu", label: "Меню" }], notes: "Пастел-де-ната тёплые до 10 утра. Брать у окна." },
-    { id: "r2", cat: "Кофейни", name: "Café Miradouro", cuisine: "Specialty-кофе", check: 5, hours: "09:00–19:00", address: "Rua Augusto Rosa 22", lat: 38.7123, lng: -9.1318, links: [], notes: "Маленькая, шесть столиков. Приходить к открытию." },
-    { id: "r3", cat: "Обеды", name: "Tasca da Esquina", cuisine: "Португальская, домашняя", check: 18, hours: "12:00–15:30", address: "Rua do Século 40, Bairro Alto", lat: 38.7144, lng: -9.1448, links: [{ url: "https://example.com/tasca/menu", label: "Меню" }], notes: "Блюдо дня пишут мелом. Бронь не нужна до 13:00." },
-    { id: "r4", cat: "Обеды", name: "Mercado Azul", cuisine: "Рынок, стритфуд", check: 15, hours: "10:00–22:00", address: "Av. 24 de Julho, Cais do Sodré", lat: 38.7066, lng: -9.1458, links: [], notes: "Лучше будним днём, в выходные очередь." },
-    { id: "r5", cat: "Ужины", name: "Sal & Brasa", cuisine: "Рыба на углях", check: 38, hours: "19:00–23:00", address: "Rua dos Remédios 61, Alfama", lat: 38.7101, lng: -9.1262, links: [{ url: "https://example.com/sal-brasa/menu", label: "Меню" }], notes: "Нужна бронь за два дня. Сибас на двоих." },
-    { id: "r6", cat: "Ужины", name: "Bairro Cinco", cuisine: "Современная кухня", check: 45, hours: "19:30–23:30", address: "Rua da Rosa 210, Bairro Alto", lat: 38.7136, lng: -9.1459, links: [{ url: "https://example.com/bairro-cinco", label: "Сайт" }], notes: "Сет из пяти блюд. Не любят опоздания." },
-    { id: "r7", cat: "Местная кухня", name: "Casa do Bacalhau", cuisine: "Треска, классика", check: 22, hours: "12:00–22:30", address: "Rua dos Sapateiros 77, Baixa", lat: 38.7118, lng: -9.1383, links: [{ url: "https://example.com/bacalhau/menu", label: "Меню" }], notes: "Попробовать треску по-бразски." },
-    { id: "r8", cat: "Особенные места", name: "Fado na Escadinha", cuisine: "Ужин с живым фаду", check: 55, hours: "20:00–00:00", address: "Escadinhas de São Miguel 9, Alfama", lat: 38.7109, lng: -9.1301, links: [], notes: "Бронь обязательна. Первое выступление в 21:00." }
+    { id: "r1", cat: "Особенные места", name: "Медовуха на пробу", cuisine: "Горячая и холодная", check: 1800, address: "Суздаль", links: [], photo: "pr-medovuha",
+      notes: "Взять сет на пробу и одну бутылку домой." },
+    { id: "r2", cat: "Местная кухня", name: "Огуречное варенье на рынке", cuisine: "Суздальский рынок", check: 600, address: "Суздаль", links: [], photo: "pr-rynok",
+      notes: "Две банки домой. И хрен-горлодёр папе." },
+    { id: "r3", cat: "Обеды", name: "Обед в трапезной", cuisine: "Щи, огурцы, горячая медовуха", check: 2100, address: "Суздаль", links: [],
+      notes: "На 31-е столик заранее." },
+    { id: "r4", cat: "Завтраки", name: "Пироги с чаем", cuisine: "Пироги, чай из самовара", check: 800, address: "Суздаль", links: [],
+      notes: "С капустой и с брусникой." }
   ],
   places: [
-    { id: "p1", cat: "Достопримечательности", name: "Башня Белен", status: "must", address: "Av. Brasília, Belém", hours: "10:00–17:30", price: 12, lat: 38.6916, lng: -9.2160, links: [], notes: "Купить билет заранее, сильный ветер на верхней террасе." },
-    { id: "p2", cat: "Музеи", name: "Музей азулежу", status: "must", address: "Rua da Madre de Deus 4", hours: "10:00–18:00", price: 8, lat: 38.7253, lng: -9.1135, links: [], notes: "Внутри кафе в старом дворе. Закрыто по понедельникам." },
-    { id: "p3", cat: "Необычные места", name: "Сады при заброшенном дворце", status: "extra", address: "Calçada da Ajuda", hours: "по рассвету до заката", price: 0, lat: 38.7060, lng: -9.1995, links: [], notes: "Не в путеводителях. Дойти пешком от остановки." },
-    { id: "p4", cat: "Природные локации", name: "Смотровая площадка Сан-Педро", status: "extra", address: "Rua de São Pedro de Alcântara", hours: "круглосуточно", price: 0, lat: 38.7154, lng: -9.1442, links: [], notes: "Закатный свет с 18:30." },
-    { id: "p5", cat: "Парки", name: "Парк Эштрела", status: "visited", address: "Praça da Estrela", hours: "07:00–22:00", price: 0, lat: 38.7139, lng: -9.1603, links: [], notes: "Были в прошлый приезд, утки в пруду." },
-    { id: "p6", cat: "Экскурсии", name: "Прогулка по Алфаме с гидом", status: "must", address: "Старт: Largo das Portas do Sol", hours: "10:30, 2,5 часа", price: 45, lat: 38.7116, lng: -9.1305, links: [{ url: "https://example.com/tripster-alfama", label: "Экскурсия" }], notes: "Группа до восьми человек. Гид местный." },
-    { id: "p7", cat: "Магазины", name: "Лавка консервов", status: "extra", address: "Rua do Arsenal 130", hours: "10:00–20:00", price: 0, lat: 38.7071, lng: -9.1371, links: [], notes: "Привезти друзьям сардины в красивых банках." },
-    { id: "p8", cat: "Развлечения", name: "Трамвай №28", status: "extra", address: "Старт: Martim Moniz", hours: "06:30–23:00", price: 3, lat: 38.7167, lng: -9.1360, links: [], notes: "Ехать утром, днём толпа." }
+    { id: "p1", cat: "Достопримечательности", name: "Суздальский кремль", status: "must", address: "Суздаль", links: [], photo: "pr-kreml",
+      notes: "В день заезда, пока светло." },
+    { id: "p2", cat: "Достопримечательности", name: "Спасо-Евфимиев монастырь", status: "must", address: "Суздаль", links: [], photo: "pr-spaso",
+      notes: "Послушать колокольный звон — время уточнить на месте." },
+    { id: "p3", cat: "Достопримечательности", name: "Покровский монастырь", status: "must", address: "Суздаль", links: [], photo: "pr-pokrovsky",
+      notes: "Самый красивый вид — с другого берега Каменки." },
+    { id: "p4", cat: "Достопримечательности", name: "Ризоположенский монастырь", status: "extra", address: "Суздаль", links: [], photo: "pr-rizo",
+      notes: "По пути к Торговым рядам." },
+    { id: "p5", cat: "Достопримечательности", name: "Торговые ряды", status: "visited", address: "Суздаль, Торговая площадь", links: [], photo: "pr-ryady",
+      notes: "Ёлка и салют в новогоднюю ночь. Подарки — здесь же." },
+    { id: "p6", cat: "Музеи", name: "Музей деревянного зодчества", status: "must", address: "Суздаль", links: [], photo: "pr-muzey",
+      notes: "Деревянные церкви и избы. Одеться теплее." },
+    { id: "p7", cat: "Достопримечательности", name: "Никольская церковь в кремле", status: "extra", address: "Суздаль, кремль", links: [], photo: "pr-nikolskaya",
+      notes: "Деревянная, рядом с собором." },
+    { id: "p8", cat: "Достопримечательности", name: "Кидекша", status: "extra", address: "Кидекша, Суздальский район", links: [], photo: "pr-kideksha",
+      notes: "Заехать по дороге домой." },
+    { id: "p9", cat: "Развлечения", name: "Сани по Ильинскому лугу", status: "must", address: "Суздаль, Ильинский луг", links: [], photo: "pr-sani",
+      notes: "Плед и термос. Заказать заранее." }
   ],
   days: [
-    { date: "2027-03-12", title: "Прилёт, Алфама", events: [
-      { time: "12:40", type: "transfer", title: "Прилёт, такси до Алфамы", address: "Аэропорт → Rua de São Miguel", price: 22, duration: "35 мин", notes: "Показать адрес водителю." },
-      { time: "14:30", type: "stay", title: "Заселение в Casa Alfama", ref: "s1", price: 0, duration: "30 мин", notes: "" },
-      { time: "16:00", type: "walk", title: "Прогулка по Алфаме без плана", address: "Alfama", price: 0, duration: "2 ч", notes: "" },
-      { time: "18:30", type: "place", title: "Смотровая Сан-Педро на закате", ref: "p4", price: 0, duration: "1 ч", notes: "" },
-      { time: "21:00", type: "meal", title: "Ужин с фаду", ref: "r8", price: 110, duration: "2,5 ч", notes: "Бронь на двоих." }
+    { date: "2026-12-30", title: "Заезд и кремль", events: [
+      { time: "14:00", type: "stay", title: "Заселение", ref: "s1", price: 0, notes: "Гостевой дом у Каменки" },
+      { time: "15:30", type: "place", title: "Суздальский кремль", ref: "p1", price: 0, notes: "пока светло" },
+      { time: "19:00", type: "meal", title: "Медовуха на пробу", ref: "r1", price: 1800, notes: "горячая и холодная" }
     ]},
-    { date: "2027-03-13", title: "Город и Белен", events: [
-      { time: "08:30", type: "meal", title: "Завтрак", ref: "r1", price: 16, duration: "45 мин", notes: "" },
-      { time: "10:30", type: "tour", title: "Прогулка по Алфаме с гидом", ref: "p6", price: 90, duration: "2,5 ч", notes: "" },
-      { time: "13:30", type: "meal", title: "Обед", ref: "r3", price: 36, duration: "1,5 ч", notes: "" },
-      { time: "15:30", type: "place", title: "Башня Белен", ref: "p1", price: 24, duration: "2 ч", notes: "Билеты онлайн." },
-      { time: "20:00", type: "meal", title: "Ужин, рыба на углях", ref: "r5", price: 76, duration: "2 ч", notes: "Бронь за два дня." }
+    { date: "2026-12-31", title: "Канун Нового года", events: [
+      { time: "10:00", type: "place", title: "Сани по лугу", ref: "p9", price: 6000, notes: "Ильинский луг · плед и термос" },
+      { time: "12:30", type: "meal", title: "Обед в трапезной", ref: "r3", price: 4200, notes: "щи, огурцы, горячая медовуха" },
+      { time: "14:30", type: "place", title: "Деревянные церкви", ref: "p6", price: 0, notes: "музей деревянного зодчества" },
+      { time: "17:00", type: "stay", title: "Баня на дровах", ref: "s1", price: 8000, notes: "в гостевом доме · заказана" },
+      { time: "23:30", type: "place", title: "Ёлка и салют", ref: "p5", price: 0, notes: "Торговая площадь · в полночь" }
     ]},
-    { date: "2027-03-14", title: "Переезд и Байша", events: [
-      { time: "10:30", type: "stay", title: "Выезд из Casa Alfama", ref: "s1", price: 0, duration: "30 мин", notes: "" },
-      { time: "11:30", type: "place", title: "Музей азулежу", ref: "p2", price: 16, duration: "2 ч", notes: "" },
-      { time: "15:00", type: "stay", title: "Заселение в Hotel Baixa Luz", ref: "s2", price: 0, duration: "30 мин", notes: "" },
-      { time: "16:30", type: "place", title: "Лавка консервов — подарки", ref: "p7", price: 40, duration: "1 ч", notes: "" },
-      { time: "20:00", type: "meal", title: "Ужин, треска", ref: "r7", price: 44, duration: "1,5 ч", notes: "" }
+    { date: "2027-01-01", title: "Спасо-Евфимиев", events: [
+      { time: "11:00", type: "meal", title: "Пироги с чаем", ref: "r4", price: 1600, notes: "" },
+      { time: "12:30", type: "place", title: "Спасо-Евфимиев монастырь", ref: "p2", price: 0, notes: "" },
+      { time: "16:00", type: "meal", title: "Огуречное варенье на рынке", ref: "r2", price: 0, notes: "две банки домой" }
     ]},
-    { date: "2027-03-15", title: "Последнее утро", events: [
-      { time: "09:00", type: "meal", title: "Кофе напоследок", ref: "r2", price: 10, duration: "40 мин", notes: "" },
-      { time: "10:30", type: "place", title: "Трамвай №28", ref: "p8", price: 6, duration: "1 ч", notes: "" },
-      { time: "12:00", type: "stay", title: "Выезд, багаж на хранение", ref: "s2", price: 0, duration: "20 мин", notes: "" },
-      { time: "17:30", type: "transfer", title: "Метро до аэропорта", address: "Baixa-Chiado → Aeroporto", price: 3, duration: "30 мин", notes: "" }
+    { date: "2027-01-02", title: "Покровский и ряды", events: [
+      { time: "11:00", type: "place", title: "Покровский монастырь", ref: "p3", price: 0, notes: "вид с другого берега" },
+      { time: "14:00", type: "place", title: "Ризоположенский монастырь", ref: "p4", price: 0, notes: "" },
+      { time: "16:00", type: "place", title: "Торговые ряды — подарки", ref: "p5", price: 0, notes: "" }
+    ]},
+    { date: "2027-01-03", title: "Домой через Кидекшу", events: [
+      { time: "12:00", type: "stay", title: "Выезд", ref: "s1", price: 0, notes: "" },
+      { time: "13:00", type: "place", title: "Кидекша", ref: "p8", price: 0, notes: "по дороге домой" }
     ]}
   ],
   budget: [
-    { cat: "Проживание", plan: 0 }, { cat: "Транспорт", plan: 150 }, { cat: "Питание", plan: 420 }, { cat: "Экскурсии", plan: 120 },
-    { cat: "Развлечения", plan: 90 }, { cat: "Покупки", plan: 100 }, { cat: "Прочее", plan: 40 }
+    { cat: "Проживание", plan: 0 }, { cat: "Транспорт", plan: 12000 }, { cat: "Питание", plan: 30000 }, { cat: "Экскурсии", plan: 12000 },
+    { cat: "Развлечения", plan: 0 }, { cat: "Покупки", plan: 8000 }, { cat: "Прочее", plan: 0 }
   ],
   spends: [
-    { id: "x1", title: "Такси из аэропорта", amount: 22, cat: "Транспорт", date: "2027-03-12" },
-    { id: "x2", title: "Ужин с фаду", amount: 110, cat: "Питание", date: "2027-03-12" },
-    { id: "x3", title: "Завтрак в пекарне", amount: 16, cat: "Питание", date: "2027-03-13" },
-    { id: "x4", title: "Прогулка с гидом", amount: 90, cat: "Экскурсии", date: "2027-03-13" },
-    { id: "x5", title: "Обед в таске", amount: 36, cat: "Питание", date: "2027-03-13" },
-    { id: "x6", title: "Билеты в Белен", amount: 24, cat: "Экскурсии", date: "2027-03-13" },
-    { id: "x7", title: "Сардины в подарок", amount: 40, cat: "Покупки", date: "2027-03-14" }
+    { id: "x1", title: "Дорога из Москвы — туда", amount: 6000, cat: "Транспорт", date: "2026-12-30" },
+    { id: "x2", title: "Медовуха на пробу", amount: 1800, cat: "Питание", date: "2026-12-30" },
+    { id: "x3", title: "Ужин в первый вечер", amount: 5400, cat: "Питание", date: "2026-12-30" },
+    { id: "x4", title: "Сани по Ильинскому лугу", amount: 6000, cat: "Экскурсии", date: "2026-12-31" },
+    { id: "x5", title: "Обед в трапезной", amount: 4200, cat: "Питание", date: "2026-12-31" },
+    { id: "x6", title: "Баня на дровах", amount: 8000, cat: "Проживание", date: "2026-12-31" },
+    { id: "x7", title: "Новогодний стол", amount: 9800, cat: "Питание", date: "2026-12-31" },
+    { id: "x8", title: "Пироги с чаем", amount: 1600, cat: "Питание", date: "2027-01-01" },
+    { id: "x9", title: "Билеты в музеи и монастыри", amount: 4000, cat: "Экскурсии", date: "2027-01-01" },
+    { id: "x10", title: "Огуречное варенье, две банки", amount: 1200, cat: "Покупки", date: "2027-01-01" },
+    { id: "x11", title: "Обед", amount: 3600, cat: "Питание", date: "2027-01-01" },
+    { id: "x12", title: "Подарки на Торговых рядах", amount: 6800, cat: "Покупки", date: "2027-01-02" },
+    { id: "x13", title: "Обед", amount: 1600, cat: "Питание", date: "2027-01-02" },
+    { id: "x14", title: "Дорога домой", amount: 6000, cat: "Транспорт", date: "2027-01-03" }
   ],
   info: [
-    { id: "n1", title: "Бронь Casa Alfama", text: "Номер брони CA-48211. Оплачено картой при бронировании.", photos: [] },
-    { id: "n2", title: "Страховка", text: "Полис №TV-73-905, телефон поддержки +7 000 000-00-00.", photos: [] },
-    { id: "n3", title: "Билеты на самолёт", text: "Рейс туда 12.03, обратно 15.03. Электронные билеты в письме от авиакомпании.", photos: [] },
-    { id: "n4", title: "Номер для экстренных случаев", text: "112 — единый для Европы.", photos: [] },
-    { id: "n5", title: "Такси из аэропорта", text: "Только официальная стоянка, ехать по счётчику.", photos: [] }
+    { id: "n1", text: "Сани заказать заранее — 31-го всё разбирают.", photos: [] },
+    { id: "n2", text: "Огуречное варенье — две банки домой.", photos: [] }
+  ],
+  // фото примера: id → файл в primer/ и авторство (требование лицензий CC BY / CC BY-SA / FAL)
+  photos: [
+    { id: "pr-oblozhka", file: "primer/novyj-god-oblozhka.jpg", title: "Christmas in Suzdal", author: "Hunk07", license: "CC BY-SA 4.0", url: "https://commons.wikimedia.org/wiki/File:Christmas_in_Suzdal.jpg" },
+    { id: "pr-gostevoy", file: "primer/gostevoy-dom.jpg", title: "Суздаль. Пушкарская слобода - panoramio (4)", author: "Anton Nikiforov", license: "CC BY 3.0", url: "https://commons.wikimedia.org/wiki/File:%D0%A1%D1%83%D0%B7%D0%B4%D0%B0%D0%BB%D1%8C._%D0%9F%D1%83%D1%88%D0%BA%D0%B0%D1%80%D1%81%D0%BA%D0%B0%D1%8F_%D1%81%D0%BB%D0%BE%D0%B1%D0%BE%D0%B4%D0%B0_-_panoramio_(4).jpg" },
+    { id: "pr-izba", file: "primer/izba-s-banej.jpg", title: "Суздаль. Пушкарская слобода - panoramio (3)", author: "Anton Nikiforov", license: "CC BY 3.0", url: "https://commons.wikimedia.org/wiki/File:%D0%A1%D1%83%D0%B7%D0%B4%D0%B0%D0%BB%D1%8C._%D0%9F%D1%83%D1%88%D0%BA%D0%B0%D1%80%D1%81%D0%BA%D0%B0%D1%8F_%D1%81%D0%BB%D0%BE%D0%B1%D0%BE%D0%B4%D0%B0_-_panoramio_(3).jpg" },
+    { id: "pr-medovuha", file: "primer/medovuha.jpg", title: "Medovukha - 3", author: "Bapak Alex", license: "CC BY 4.0", url: "https://commons.wikimedia.org/wiki/File:Medovukha_-_3.jpg" },
+    { id: "pr-rynok", file: "primer/rynok.jpg", title: "Market in Suzdal", author: "Stolbovsky", license: "CC BY-SA 3.0", url: "https://commons.wikimedia.org/wiki/File:Market_in_Suzdal.jpg" },
+    { id: "pr-kreml", file: "primer/kreml.jpg", title: "Suzdal asv2019-01 img39 Kremlin Cathedral", author: "A.Savin", license: "FAL", url: "https://commons.wikimedia.org/wiki/File:Suzdal_asv2019-01_img39_Kremlin_Cathedral.jpg" },
+    { id: "pr-spaso", file: "primer/spaso-evfimiev.jpg", title: "Suzdal asv2019-01 img16 Spaso-Evfimiev Monastery", author: "A.Savin", license: "FAL", url: "https://commons.wikimedia.org/wiki/File:Suzdal_asv2019-01_img16_Spaso-Evfimiev_Monastery.jpg" },
+    { id: "pr-pokrovsky", file: "primer/pokrovsky.jpg", title: "Suzdal asv2019-01 img23 Pokrovsky Monastery", author: "A.Savin", license: "FAL", url: "https://commons.wikimedia.org/wiki/File:Suzdal_asv2019-01_img23_Pokrovsky_Monastery.jpg" },
+    { id: "pr-rizo", file: "primer/rizopolozhensky.jpg", title: "Suzdal asv2019-01 img25 Rizopolozhensky Monastery", author: "A.Savin", license: "FAL", url: "https://commons.wikimedia.org/wiki/File:Suzdal_asv2019-01_img25_Rizopolozhensky_Monastery.jpg" },
+    { id: "pr-ryady", file: "primer/ryady.jpg", title: "Suzdal asv2019-01 img34 Trade Rows", author: "A.Savin", license: "FAL", url: "https://commons.wikimedia.org/wiki/File:Suzdal_asv2019-01_img34_Trade_Rows.jpg" },
+    { id: "pr-muzey", file: "primer/muzey.jpg", title: "Суздаль Музей деревянного зодчества", author: "Kasayka", license: "CC BY-SA 3.0", url: "https://commons.wikimedia.org/wiki/File:%D0%A1%D1%83%D0%B7%D0%B4%D0%B0%D0%BB%D1%8C_%D0%9C%D1%83%D0%B7%D0%B5%D0%B9_%D0%B4%D0%B5%D1%80%D0%B5%D0%B2%D1%8F%D0%BD%D0%BD%D0%BE%D0%B3%D0%BE_%D0%B7%D0%BE%D0%B4%D1%87%D0%B5%D1%81%D1%82%D0%B2%D0%B0.JPG" },
+    { id: "pr-nikolskaya", file: "primer/nikolskaya.jpg", title: "Suzdal asv2019-01 img37 Kremlin wooden church", author: "A.Savin", license: "FAL", url: "https://commons.wikimedia.org/wiki/File:Suzdal_asv2019-01_img37_Kremlin_wooden_church.jpg" },
+    { id: "pr-kideksha", file: "primer/kideksha.jpg", title: "Kideksha. Saints Boris and Gleb Church", author: "Dmitry Makeev", license: "CC BY-SA 4.0", url: "https://commons.wikimedia.org/wiki/File:Kideksha._Saints_Boris_and_Gleb_Church.jpg" },
+    { id: "pr-sani", file: "primer/sani.jpg", title: "Поездка в Санях по Ильинскому лугу", author: "A.Morgunovskaya", license: "CC BY-SA 4.0", url: "https://commons.wikimedia.org/wiki/File:%D0%9F%D0%BE%D0%B5%D0%B7%D0%B4%D0%BA%D0%B0_%D0%B2_%D0%A1%D0%B0%D0%BD%D1%8F%D1%85_%D0%BF%D0%BE_%D0%98%D0%BB%D1%8C%D0%B8%D0%BD%D1%81%D0%BA%D0%BE%D0%BC%D1%83_%D0%BB%D1%83%D0%B3%D1%83.jpg" }
   ]
 };
 </script>
@@ -331,6 +395,7 @@ var NEXT={must:'extra',extra:'visited',visited:'must'};
 var BCATS=['Проживание','Транспорт','Питание','Экскурсии','Развлечения','Покупки','Прочее'];
 var BCOL=['#232320','#b5603f','#6b7254','#a3a88a','#ddd0b8','#8c6f58','#c9a48c'];
 var STAY_CAT='Проживание';
+var MONTHS_S=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
 var MONTHS=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 var WD=['вс','пн','вт','ср','чт','пт','сб'];
 var CUR={EUR:'€',USD:'$',RUB:'₽'};
@@ -339,7 +404,16 @@ var ID_RE=/^[A-Za-z0-9_-]{1,48}$/;
 
 function emptyData(){return migrate({})}
 // mode: 'mine' — свои данные (сохраняются), 'example' — пример (не сохраняется)
-var S={d:emptyData(),mine:null,mode:'mine',screen:'trip',day:0,ptab:'all'};
+// all — все поездки человека {v:3,cur,list:[{id,d}]}; d — открытая поездка (тот же объект, что в списке)
+var S={d:null,all:null,mine:null,mode:'mine',screen:'trip',day:0};
+function newEntry(d){return {id:uid('t'),d:d||emptyData()}}
+function freshAll(){var e=newEntry();return {v:3,cur:e.id,list:[e]}}
+function entry(id){return S.all.list.filter(function(x){return x.id===id})[0]||null}
+function openTrip(id){var e=entry(id)||S.all.list[0];S.all.cur=e.id;S.d=e.d}
+/* Все поездки из базы. Список обязан быть массивом — иначе это сбой, и сохранённое не трогаем. */
+function migrateAll(o){if(!o||typeof o!=='object'||Array.isArray(o)||!Array.isArray(o.list))throw new Error('bad trips');var seen={};
+  var list=tArr(o.list).map(function(x){return {id:tId(x.id,'t',seen),d:migrate(x.d)}});if(!list.length)list=[newEntry()];
+  var cur=list.some(function(x){return x.id===o.cur})?o.cur:list[0].id;return {v:3,cur:cur,list:list}}
 
 /* ---------- приведение старых данных ---------- */
 function isUrl(u){return /^https?:\/\//i.test(String(u||''))}
@@ -355,6 +429,12 @@ function tLinks(v){return tArr(v).map(function(l){var u=normUrl(tStr(l.url));ret
 function tPt(x,src){var a=src.lat,b=src.lng;if(typeof a==='string')a=+a.replace(',','.');if(typeof b==='string')b=+b.replace(',','.');
   if(typeof a==='number'&&typeof b==='number'&&isFinite(a)&&isFinite(b)&&Math.abs(a)<=90&&Math.abs(b)<=180){x.lat=a;x.lng=b}return x}
 function setOpt(x,k,v){if(v!==undefined)x[k]=v}
+// подпись к фото из Wikimedia Commons: автор, лицензия, страница файла (только https://commons.wikimedia.org)
+function tCred(c){if(!c||typeof c!=='object'||Array.isArray(c))return undefined;var u=tStr(c.url);if(!/^https:\/\/commons\.wikimedia\.org\//.test(u))u='';
+  var o={author:tStr(c.author).slice(0,120),license:tStr(c.license).slice(0,60),url:u};return o.author||o.license||o.url?o:undefined}
+// у заметок больше нет названия: старое название, если оно не начало текста, ставим первой строкой
+function noteText(ti,tx){ti=ti.trim();if(!ti)return tx;var a=tx.trim();if(!a)return ti==='Фото'&&arguments[2]?'':ti;
+  var n=function(s){return s.replace(/\s+/g,' ').toLowerCase()};return n(a).indexOf(n(ti))===0?tx:ti+'\n'+tx}
 function migrate(d){if(!d||typeof d!=='object'||Array.isArray(d))d={};var seen={},t0=d.trip&&typeof d.trip==='object'&&!Array.isArray(d.trip)?d.trip:{},t={};
   t.title=tStr(t0.title);t.city=tStr(t0.city);t.country=tStr(t0.country);t.dateFrom=tDate(t0.dateFrom);t.dateTo=tDate(t0.dateTo);if(t.dateFrom&&t.dateTo&&t.dateTo<t.dateFrom)t.dateTo='';
   t.currency=CUR.hasOwnProperty(t0.currency)?t0.currency:'EUR';var r0=t0.rates&&typeof t0.rates==='object'?t0.rates:{};t.rates={EUR:tNum(r0.EUR)||105,USD:tNum(r0.USD)||95};
@@ -362,9 +442,9 @@ function migrate(d){if(!d||typeof d!=='object'||Array.isArray(d))d={};var seen={
   t.budgetTotal=tNum(t0.budgetTotal);t.cover=tRef(t0.cover)||null;
   var o={v:2,trip:t},src=[];
   function item(x,p){var y={id:tId(x.id,p,seen),cat:tStr(x.cat),name:tStr(x.name)||NO_NAME,address:tStr(x.address),hours:tStr(x.hours),phone:tStr(x.phone),notes:tStr(x.notes),status:MARK.hasOwnProperty(x.status)?x.status:'extra',links:tLinks(x.links)};
-    if(!tStr(x.name)||x.later===true)y.later=true;setOpt(y,'photo',tRef(x.photo));src.push([x,y]);return tPt(y,x)}
+    if(!tStr(x.name)||x.later===true)y.later=true;setOpt(y,'photo',tRef(x.photo));if(y.photo)setOpt(y,'photoCredit',tCred(x.photoCredit));src.push([x,y]);return tPt(y,x)}
   o.stays=tArr(d.stays).map(function(x){var y={id:tId(x.id,'s',seen),name:tStr(x.name)||NO_NAME,address:tStr(x.address),from:tDate(x.from),to:tDate(x.to),checkin:tStr(x.checkin),checkout:tStr(x.checkout),phone:tStr(x.phone),price:tNum(x.price),paid:x.paid===true,notes:tStr(x.notes),links:tLinks(x.links)};
-    if(y.from&&y.to&&y.to<y.from)y.to='';if(!tStr(x.name)||x.later===true)y.later=true;setOpt(y,'photo',tRef(x.photo));src.push([x,y]);return tPt(y,x)});
+    if(y.from&&y.to&&y.to<y.from)y.to='';if(!tStr(x.name)||x.later===true)y.later=true;setOpt(y,'photo',tRef(x.photo));if(y.photo)setOpt(y,'photoCredit',tCred(x.photoCredit));src.push([x,y]);return tPt(y,x)});
   o.restaurants=tArr(d.restaurants).map(function(x){var y=item(x,'r');y.cuisine=tStr(x.cuisine);setOpt(y,'check',tOptNum(x.check));return y});
   o.places=tArr(d.places).map(function(x){var y=item(x,'p');setOpt(y,'price',tOptNum(x.price));return y});
   // старые поля link / menu -> список ссылок
@@ -375,7 +455,7 @@ function migrate(d){if(!d||typeof d!=='object'||Array.isArray(d))d={};var seen={
   o.budget=BCATS.map(function(c){var b=tArr(d.budget).filter(function(x){return x.cat===c})[0]||{};return {cat:c,plan:tNum(b.plan),_fact:tNum(b.fact)}});
   o.spends=tArr(d.spends).map(function(x){return {id:tId(x.id,'x',seen),title:tStr(x.title),amount:tNum(x.amount),cat:BCATS.indexOf(x.cat)>=0?x.cat:'Прочее',date:tDate(x.date)}});
   o.budget.forEach(function(b){if(b._fact>0)o.spends.push({id:uid('x'),title:'Ранее внесено',amount:b._fact,cat:b.cat,date:todayISO()});delete b._fact});
-  o.info=tArr(d.info).map(function(x){return {id:tId(x.id,'n',seen),title:tStr(x.title),text:tStr(x.text),photos:(Array.isArray(x.photos)?x.photos:[]).map(tRef).filter(Boolean)}});
+  o.info=tArr(d.info).map(function(x){var ph=(Array.isArray(x.photos)?x.photos:[]).map(tRef).filter(Boolean);return {id:tId(x.id,'n',seen),text:noteText(tStr(x.title),tStr(x.text),ph.length),photos:ph}});
   return o}
 
 /* даты, деньги */
@@ -400,7 +480,30 @@ function mapsG(it){var q=(it.lat!=null)?(+it.lat)+','+(+it.lng):encodeURICompone
 function mapsY(it){if(it.lat!=null)return 'https://yandex.ru/maps/?pt='+(+it.lng)+','+(+it.lat)+'&z=16&l=map';return 'https://yandex.ru/maps/?text='+encodeURIComponent((it.name||'')+' '+(it.address||''))}
 function purl(id){return id&&URLS[id]||''}
 function bg(id){var u=purl(id);return u?' style="background-image:url('+u+')"':''}
-function ph(item,cls,extra){return '<div class="ph t'+(hash((item&&item.id||'x')+'z')%5+1)+(cls?' '+cls:'')+'"'+bg(item&&item.photo)+(extra||'')+'></div>'}
+/* рисунки-заглушки: тонкая линия, по типу места */
+var ILL={house:'<path d="M7 23 24 9l17 14"/><path d="M11 20v19h26V20"/><path d="M21 39v-9h6v9"/><path d="M30 13V8h4v8"/><rect x="14" y="24" width="4.5" height="4.5"/>',
+  cup:'<path d="M11 19h22v8a10 10 0 0 1-10 10h-2a10 10 0 0 1-10-10z"/><path d="M33 22h2.5a4 4 0 0 1 0 8H32"/><path d="M8 41h29"/><path d="M18 8c-2 2 2 4 0 7M25 8c-2 2 2 4 0 7"/>',
+  croissant:'<path d="M6 31c2-10 9-17 18-17s16 7 18 17c-4 1.5-7 0-9-3-2 3-5 4.5-9 4.5S17 31 15 28c-2 3-5 4.5-9 3z"/><path d="M17 16.5 19.5 28M24 14v14.5M31 16.5 28.5 28"/>',
+  plate:'<circle cx="24" cy="25" r="11"/><circle cx="24" cy="25" r="6.5"/><path d="M6 12v6.5a3 3 0 0 0 6 0V12M9 12v26"/><path d="M41 12c-3 3-3.5 10 0 13.5V38"/>',
+  glass:'<path d="M15 9h14c0 9-3 15-7 15s-7-6-7-15z"/><path d="M22 24v13M16 38h12"/><path d="M36 9.5l1 2.8 2.8 1-2.8 1-1 2.8-1-2.8-2.8-1 2.8-1z"/>',
+  museum:'<path d="M7 18 24 9l17 9z"/><path d="M13 21v14M21 21v14M27 21v14M35 21v14"/><path d="M9 35h30M7 39h34"/>',
+  dome:'<path d="M24 5v5M22 7h4"/><path d="M24 10c-5 4-8 7-8 11h16c0-4-3-7-8-11z"/><path d="M18 21v6h12v-6"/><path d="M11 27h26v13H11z"/><path d="M21 40v-5a3 3 0 0 1 6 0v5"/>',
+  tree:'<path d="M24 41V25"/><path d="M24 8c-6 0-10 4.5-10 10 0 5 4.5 9 10 9s10-4 10-9c0-5.5-4-10-10-10z"/><path d="M24 31l-4.5-4M24 29l4-3.5M13 41h22"/>',
+  flag:'<path d="M15 41V8"/><path d="M15 10h20l-4.5 6 4.5 6H15"/><path d="M10 41h10"/>',
+  bag:'<path d="M11 17h26l-2 23H13z"/><path d="M18 20v-6a6 6 0 0 1 12 0v6"/>',
+  ticket:'<path d="M7 15h34v6a3 3 0 0 0 0 6v6H7v-6a3 3 0 0 0 0-6z"/><path d="M30 16v2M30 22.5v3M30 30v2"/>',
+  pin:'<path d="M24 41s-11-11-11-20a11 11 0 0 1 22 0c0 9-11 20-11 20z"/><circle cx="24" cy="21" r="4"/>'};
+var ILL_CAT={'Кофейни':'cup','Завтраки':'croissant','Обеды':'plate','Ужины':'plate','Местная кухня':'plate','Особенные места':'glass','Музеи':'museum','Достопримечательности':'dome','Природные локации':'tree','Парки':'tree','Экскурсии':'flag','Магазины':'bag','Развлечения':'ticket'};
+function illKind(item,k){if(k==='stay')return 'house';return ILL_CAT[item&&item.cat]||(k==='rest'?'plate':'pin')}
+function ill(kind){return '<svg class="ill" viewBox="0 0 48 48" aria-hidden="true">'+(ILL[kind]||ILL.pin)+'</svg>'}
+function canEdit(){return S.mode==='mine'}
+// миниатюра; без фото — рисунок, а у своих данных ещё и «+»: нажатие на миниатюру сразу открывает выбор фото
+function ph(item,k){var has=!!purl(item&&item.photo);if(has)return '<div class="ph"'+bg(item.photo)+'></div>';
+  var add=item&&item.id&&canEdit();return '<span class="ph em"'+(add?' role="button" tabindex="0" data-act="photo" data-id="'+esc(item.id)+'" aria-label="Добавить фото"':'')+'>'+ill(illKind(item,k))+(add?'<span class="php" aria-hidden="true">+</span>':'')+'</span>'}
+// большое фото в карточке
+function sph(it,k){var has=!!purl(it.photo);if(has)return '<button class="ph sph" data-act="photo" data-id="'+esc(it.id)+'" aria-label="Сменить фото"'+bg(it.photo)+'></button>';
+  if(!canEdit())return '<span class="ph sph em">'+ill(illKind(it,k))+'</span>';
+  return '<button class="ph sph em" data-act="photo" data-id="'+esc(it.id)+'">'+ill(illKind(it,k))+'<span class="addp"><b aria-hidden="true">+</b>Добавить фото</span></button>'}
 function cats(){return S.d.budget}
 
 /* данные */
@@ -411,12 +514,16 @@ function sortEv(day){day.events.sort(function(a,b){var x=a.time||'99:99',y=b.tim
 function planned(id){var r=null;getDays().forEach(function(dy){dy.events.forEach(function(e){if(e.ref===id&&!r)r=dy.date})});return r}
 function items(){var d=S.d;return d.places.map(function(x){return {k:'place',it:x}}).concat(d.restaurants.map(function(x){return {k:'rest',it:x}}))}
 function isFood(f){return f.k==='rest'||FOOD_CATS.indexOf(f.it.cat)>=0}
-function isEmpty(){var d=S.d,t=d.trip;return !t.title&&!t.dateFrom&&!t.dateTo&&!t.cover&&!+t.budgetTotal&&!d.stays.length&&!d.restaurants.length&&!d.places.length&&!d.info.length&&!d.spends.length&&!d.budget.some(function(b){return +b.plan})&&!d.days.some(function(x){return x.title||x.events.length})}
+function isEmpty(dd){var d=dd||S.d,t=d.trip;return !t.title&&!t.dateFrom&&!t.dateTo&&!t.cover&&!+t.budgetTotal&&!d.stays.length&&!d.restaurants.length&&!d.places.length&&!d.info.length&&!d.spends.length&&!d.budget.some(function(b){return +b.plan})&&!d.days.some(function(x){return x.title||x.events.length})}
 function hotelPlan(){return S.d.stays.reduce(function(a,s){return a+(+s.price||0)},0)}
 function hotelPaid(){return S.d.stays.reduce(function(a,s){return a+(s.paid?(+s.price||0):0)},0)}
 function factOf(cat){var f=S.d.spends.reduce(function(a,s){return a+(s.cat===cat?(+s.amount||0):0)},0);if(cat===STAY_CAT)f+=hotelPaid();return f}
 function planOf(b){return b.cat===STAY_CAT?hotelPlan():(+b.plan||0)}
 function spent(){return cats().reduce(function(a,b){return a+factOf(b.cat)},0)}
+function withD(d,fn){var o=S.d;S.d=d;try{return fn()}finally{S.d=o}}
+function allEmpty(){return S.all.list.every(function(e){return isEmpty(e.d)})}
+function dshort(s){var t=pISO(s);return t.getUTCDate()+NB+MONTHS_S[t.getUTCMonth()]}
+function lastDay(t){return t.dateTo||t.dateFrom||''}
 function laterTag(x){return x&&x.later?' · <span class="later">дополни позже</span>':''}
 
 /* ---------- платформа ---------- */
@@ -449,39 +556,58 @@ function vTrip(){var d=S.d,t=d.trip,has=!!purl(t.cover);
   var h='<div class="ph cover t5"'+bg(t.cover)+'>'+
    '<button class="tap" data-act="cover" aria-label="Сменить фото"></button>'+
    (has||!isEmpty()?'':'<span class="hint">Нажми, чтобы поставить фото</span>')+
-   '<div class="bar"><span class="brand">Туристик</span><button class="more" data-act="menu" aria-label="Файл путешествия">⋯</button></div>'+
+   '<div class="bar"><button class="mytrips" data-act="trips">Мои поездки</button><button class="more" data-act="menu" aria-label="Файл путешествия">⋯</button></div>'+
    '<button class="ttl" data-act="trip"><span class="kick">'+(meta.length?esc(meta.join(' · ')):'Нажми, чтобы выбрать даты')+'</span><h1>'+(t.title?acc(t.title):'<i>Назови</i> поездку')+'</h1></button></div>';
+  h+=dayBlock();
   var st=d.stays.slice().sort(function(a,b){return (a.from||'')<(b.from||'')?-1:1});
   h+='<div class="srow"><h2 class="sec">Где я <i>живу</i></h2><span>'+(st.length>1?st.length+NB+plural(st.length,'место','места','мест'):'')+'</span></div>';
-  h+=st.length?st.map(function(s){var n=nights(s.from,s.to);return '<button class="row" data-stay="'+esc(s.id)+'">'+ph(s)+'<span><span class="s">'+(s.from?range(s.from,s.to)+(n?' · '+n+NB+plural(n,'ночь','ночи','ночей'):''):'даты не указаны')+laterTag(s)+'</span><div class="t">'+esc(s.name)+'</div></span></button>'}).join(''):'<p class="quiet">Отель появится здесь, когда добавишь его через +.</p>';
+  h+=st.length?st.map(function(s){var n=nights(s.from,s.to);return '<button class="row" data-stay="'+esc(s.id)+'">'+ph(s,'stay')+'<span><span class="s">'+(s.from?range(s.from,s.to)+(n?' · '+n+NB+plural(n,'ночь','ночи','ночей'):''):'даты не указаны')+laterTag(s)+'</span><div class="t">'+esc(s.name)+'</div></span></button>'}).join(''):'<p class="quiet">Отель появится здесь, когда добавишь его через +.</p>';
   h+='<div class="srow"><h2 class="sec"><i>Заметки</i></h2></div>';
-  h+=d.info.length?d.info.map(function(x,i){return '<div class="info"><button class="infob" data-note="'+i+'"><b>'+esc(x.title)+'</b>'+(x.text?'<span>'+esc(x.text)+'</span>':'')+'</button>'+thumbs(x.photos,'n'+i,false)+'</div>'}).join(''):'<p class="quiet">Брони, телефоны, номера билетов, скриншоты — всё, что нельзя потерять.</p>';
+  h+=d.info.length?d.info.map(function(x,i){return '<div class="info"><button class="infob" data-note="'+i+'">'+(x.text?'<span>'+esc(x.text)+'</span>':'<span class="q">Заметка с фото</span>')+'</button>'+thumbs(x.photos,'n'+i,false)+'</div>'}).join(''):'<p class="quiet">Брони, телефоны, номера билетов, скриншоты — всё, что нельзя потерять.</p>';
   if(S.mode==='mine'&&isEmpty())h+='<button class="lnk c q" data-act="example">Посмотреть пример</button>';
   return h}
 function thumbs(ids,ctx,edit){ids=(ids||[]).filter(function(id){return purl(id)});return '<div class="thumbs"'+(edit?' id="nth"':'')+'>'+ids.map(function(id,j){return '<span class="th"><button class="thumb" data-view="'+ctx+':'+j+'"'+bg(id)+' aria-label="Открыть фото"></button>'+(edit?'<button class="thx" data-thx="'+j+'" aria-label="Убрать фото">×</button>':'')+'</span>'}).join('')+'</div>'}
 
-/* ---------- Дни ---------- */
+/* ---------- дни — на «Поездке» ---------- */
+function dayMem(i){if(arguments.length){if(S.mode!=='mine')return;var m=ui('days')||{};m[S.all.cur]=i;ui('days',m);return}var o=S.mode==='mine'&&S.all?(ui('days')||{})[S.all.cur]:null;return o==null?null:+o}
 function pickDay(){var days=getDays(),t=S.d.trip,td=todayISO();
   if(t.dateFrom&&t.dateTo&&td>=t.dateFrom&&td<=t.dateTo){for(var i=0;i<days.length;i++)if(days[i].date===td)return i}
-  var l=S.mode==='mine'?ui('day'):null;return (l!=null&&l<days.length)?+l:0}
-function vDays(){var days=getDays();
-  if(!days.length)return '<header class="hdr"><p class="kick">Дни поездки</p><h1>Что <i>по дням</i></h1></header><p class="quiet" style="margin-top:18px">Выбери даты поездки — нажми на название на «Поездке», и дни появятся сами.</p>';
-  if(S.day>=days.length)S.day=0;var day=days[S.day];
-  var h='<header class="hdr"><p class="kick">День '+(S.day+1)+' из '+days.length+' · '+dmon(day.date)+(day.date===todayISO()?' · сегодня':'')+'</p><h1><button data-act="dayname" style="text-align:left">'+(day.title?acc(day.title):'День <i>без названия</i>')+'</button></h1></header>';
-  h+='<div class="chips">'+days.map(function(x,i){return '<button class="chip'+(i===S.day?' on':'')+'" data-day="'+i+'"><span>'+WD[pISO(x.date).getUTCDay()]+'</span><b>'+pISO(x.date).getUTCDate()+'</b></button>'}).join('')+'</div>';
-  if(!day.events.length)return h+'<p class="quiet" style="margin-top:18px">В этом дне пока пусто. Нажми +, чтобы добавить.</p>';
+  var l=dayMem();return (l!=null&&l>=0&&l<days.length)?l:0}
+// где ночуем: отель, где заезд ≤ дата < выезд; если таких несколько — сначала оплаченный
+function nightAt(date){var a=S.d.stays.filter(function(s){return s.from&&s.to&&s.from<=date&&date<s.to});a.sort(function(x,y){return (y.paid?1:0)-(x.paid?1:0)||((x.from||'')<(y.from||'')?-1:1)});return a[0]||null}
+function dayBlock(){var days=getDays();
+  if(!days.length)return '<button class="lnk nodates" data-act="trip">Выбери даты — дни появятся сами</button>';
+  if(S.day>=days.length)S.day=0;var day=days[S.day],ns=nightAt(day.date);
+  var h='<div class="chips">'+days.map(function(x,i){return '<button class="chip'+(i===S.day?' on':'')+'" data-day="'+i+'"><span>'+WD[pISO(x.date).getUTCDay()]+'</span><b>'+pISO(x.date).getUTCDate()+'</b></button>'}).join('')+'</div>';
+  h+='<div class="dayh"><p class="kick">День '+(S.day+1)+' из '+days.length+' · '+dmon(day.date)+(day.date===todayISO()?' · сегодня':'')+'</p><h2 class="sec"><button data-act="dayname">'+(day.title?acc(day.title):'День <i>без названия</i>')+'</button></h2></div>';
+  if(ns)h+='<button class="night" data-stay="'+esc(ns.id)+'"><span>Ночуем:</span><b>'+esc(ns.name)+'</b></button>';
+  if(!day.events.length)return h+'<p class="quiet">В этом дне пока пусто. Нажми +, чтобы добавить.</p>';
   return h+'<div>'+day.events.map(function(e,i){var f=e.ref?find(e.ref):null,it=f&&f.it;var sub=e.notes||(it&&it.address)||e.address||'';
-    return '<button class="ev" data-ev="'+i+'"><span class="tm'+(f&&f.k==='stay'?' hot':'')+'">'+esc(e.time||'—')+'</span><span><div class="t">'+esc(e.title)+'</div>'+(sub?'<div class="s">'+esc(sub)+'</div>':'')+'</span>'+(f&&f.k!=='stay'?ph(it):'<span></span>')+'</button>'}).join('')+'</div>'}
+    return '<button class="ev" data-ev="'+i+'"><span class="tm'+(f&&f.k==='stay'?' hot':'')+'">'+esc(e.time||'—')+'</span><span><div class="t">'+esc(e.title)+'</div>'+(sub?'<div class="s">'+esc(sub)+'</div>':'')+'</span>'+(f&&f.k!=='stay'?ph(it,f.k):'<span></span>')+'</button>'}).join('')+'</div>'}
+
+/* ---------- Мои поездки ---------- */
+function spentOf(d){return withD(d,spent)}
+function tripCard(e){var t=e.d.trip,dates=t.dateFrom?range(t.dateFrom,t.dateTo):'даты не выбраны',sp=spentOf(e.d);
+  var cov=purl(t.cover)?'<div class="ph"'+bg(t.cover)+'></div>':'<span class="ph em">'+ill('pin')+'</span>';
+  return '<article class="pc tc"><button class="open" data-trip="'+esc(e.id)+'">'+cov+'<div class="cat">'+esc(dates)+'</div><div class="t">'+(t.title?esc(t.title):'<i>Новая поездка</i>')+'</div><div class="s">потрачено '+withD(e.d,function(){return money(sp)})+'</div></button></article>'}
+function vTrips(){var td=todayISO(),ahead=[],past=[];S.all.list.forEach(function(e){var l=lastDay(e.d.trip);(l&&l<td?past:ahead).push(e)});
+  ahead.sort(function(a,b){var x=a.d.trip.dateFrom||'9999',y=b.d.trip.dateFrom||'9999';return x<y?-1:x>y?1:0});
+  past.sort(function(a,b){return lastDay(a.d.trip)<lastDay(b.d.trip)?1:-1});
+  var h='<header class="hdr"><p class="kick">Туристик</p><h1>Мои <i>поездки</i></h1></header><div class="acts"><button class="btn main" data-act="newtrip">Новая поездка</button></div>';
+  h+='<div class="srow"><h2 class="sec"><i>Впереди</i></h2><span>'+(ahead.length||'')+'</span></div>'+(ahead.length?ahead.map(tripCard).join(''):'<p class="quiet">Пока ничего — нажми «Новая поездка».</p>');
+  if(past.length)h+='<div class="srow"><h2 class="sec"><i>Архив</i></h2><span>'+past.length+'</span></div>'+past.map(tripCard).join('');
+  h+='<button class="lnk c q" data-act="example">Посмотреть пример</button>';
+  return h}
 
 /* ---------- Места ---------- */
-function vPlaces(){var all=items(),t=S.d.trip;
-  var food=all.filter(isFood),see=all.filter(function(f){return !isFood(f)});
-  var h='<header class="hdr"><p class="kick">'+esc(t.city||'Поездка')+(all.length?' · '+all.length+NB+plural(all.length,'место','места','мест'):'')+'</p><h1>Куда <i>хочу</i></h1></header>';
-  if(!all.length)return h+'<p class="quiet" style="margin-top:18px">Здесь будет всё, куда хочется: рестораны, музеи, улицы. Нажми +, чтобы добавить первое.</p>';
-  h+='<div class="tabsu">'+[['all','Все',all.length],['food','Еда',food.length],['see','Посмотреть',see.length]].map(function(x){return '<button class="'+(S.ptab===x[0]?'on':'')+'" data-ptab="'+x[0]+'">'+x[1]+'<small>'+x[2]+'</small></button>'}).join('')+'</div>';
-  var list=S.ptab==='food'?food:S.ptab==='see'?see:all;var ord=function(f){return f.it.status==='must'?0:f.it.status==='visited'?2:1};
+function vList(foodTab){var all=items(),t=S.d.trip,list=all.filter(function(f){return isFood(f)===foodTab}),n=list.length;
+  var h='<header class="hdr"><p class="kick">'+esc(t.city||'Поездка')+(n?' · '+n+NB+plural(n,'место','места','мест'):'')+'</p><h1>'+(foodTab?'Где <i>поесть</i>':'Куда <i>хочу</i>')+'</h1></header>';
+  if(!n)return h+'<p class="quiet" style="margin-top:18px">'+(foodTab?'Здесь будут рестораны и кафе, куда хочется. Нажми +, чтобы добавить первое.':'Здесь будет всё, что хочется посмотреть: музеи, улицы, виды. Нажми +, чтобы добавить первое.')+'</p>';
+  var ord=function(f){return f.it.status==='must'?0:f.it.status==='visited'?2:1};
   list=list.slice().sort(function(a,b){return ord(a)-ord(b)});
-  return h+list.map(function(f){var x=f.it;return '<article class="pc"><button class="open" data-item="'+esc(x.id)+'">'+ph(x)+'<div class="cat">'+esc(x.cat||'')+laterTag(x)+'</div><div class="t">'+esc(x.name)+'</div></button><div class="ln"><span class="s">'+esc(subLine(f))+'</span>'+markBtn(x)+'</div></article>'}).join('')}
+  return h+'<div style="margin-top:8px">'+list.map(function(f){var x=f.it;return '<article class="pc"><button class="open" data-item="'+esc(x.id)+'">'+ph(x,f.k)+'<div class="cat">'+esc(x.cat||'')+laterTag(x)+'</div><div class="t">'+esc(x.name)+'</div></button><div class="ln"><span class="s">'+esc(subLine(f))+'</span>'+markBtn(x)+'</div></article>'}).join('')+'</div>'}
+function vPlaces(){return vList(false)}
+function vFood(){return vList(true)}
 function subLine(f){var x=f.it,p=[];if(f.k==='rest'){if(x.cuisine)p.push(x.cuisine);if(x.check)p.push('чек ≈ '+money(x.check))}else{if(x.hours)p.push(x.hours);if(x.price!=null&&x.price!=='')p.push(+x.price?money(+x.price):'бесплатно')}return p.join(' · ')}
 function markBtn(x){var s=MARK.hasOwnProperty(x.status)?x.status:'extra';return '<button class="mark '+s+'" data-mark="'+esc(x.id)+'" aria-label="Отметка, нажми чтобы сменить">'+MARK[s]+'</button>'}
 
@@ -500,14 +626,14 @@ function vMoney(){var t=S.d.trip,tot=spent(),c=cats();
   return h}
 
 /* ---------- каркас ---------- */
-var TABS=[['trip','Поездка'],['days','Дни'],['places','Места'],['money','Бюджет']];
-var VIEWS={trip:vTrip,days:vDays,places:vPlaces,money:vMoney};
+var TABS=[['trip','Поездка'],['places','Места'],['food','Еда'],['money','Бюджет']];
+var VIEWS={trip:vTrip,places:vPlaces,food:vFood,money:vMoney,trips:vTrips};
 function render(keep){var y=window.scrollY,h;try{h=VIEWS[S.screen]()}catch(e){h='<header class="hdr"><p class="kick">Туристик</p><h1>Что-то <i>не открылось</i></h1></header><p class="quiet" style="margin-top:18px">Часть данных этой поездки повреждена. Сохрани копию или открой другую.</p><div class="acts"><button class="btn" data-act="menu">Открыть меню ⋯</button></div>'}$('#app').innerHTML=h;
   $('#tabs').innerHTML=TABS.map(function(t){var on=t[0]===S.screen;return '<button data-go="'+t[0]+'" class="'+(on?'on':'')+'"'+(on?' aria-current="page"':'')+'>'+t[1]+'</button>'}).join('');
-  var fab=$('#fab');if(S.screen==='money'){fab.className='wide';fab.textContent='Записать трату'}else{fab.className='';fab.textContent='+'}
+  var fab=$('#fab');if(S.screen==='money'){fab.className='wide';fab.textContent='Записать трату'}else{fab.className='';fab.textContent='+'}fab.style.display=S.screen==='trips'?'none':'';
   var nb=$('#nsbar');if(nb)nb.hidden=!NOSAVE;var ex=$('#exbar');ex.hidden=S.mode!=='example';ex.style.display=S.mode==='example'?'flex':'';
   if(keep)window.scrollTo(0,y);schedSave()}
-function go(s){S.screen=s;if(s==='days')S.day=pickDay();closeSheet();render();window.scrollTo(0,0);try{history.replaceState(null,'','#'+s)}catch(e){}}
+function go(s){if(s==='days')s='trip';S.screen=s;if(s==='trip')S.day=pickDay();closeSheet();render();window.scrollTo(0,0);try{history.replaceState(null,'','#'+s)}catch(e){}}
 
 /* ---------- окна ---------- */
 function sheet(html){$('#sheet').dataset.guide='';$('#sheet').innerHTML='<div class="grab"></div>'+html;$('#sheetWrap').classList.add('open');$('#sheet').scrollTop=0}
@@ -536,14 +662,14 @@ function mapLink(it){return (it.links||[]).map(function(l){return l.url}).filter
 function mapBtn(it){if(it.lat==null){var ml=mapLink(it);if(ml)return '<a class="btn" href="'+esc(ml)+'" target="_blank" rel="noopener">На карте</a>'}return '<button class="btn" data-act="map" data-id="'+esc(it.id)+'">На карте</button>'}
 
 function stayCard(id){var s=find(id).it,n=nights(s.from,s.to),pr=+s.price||0;
-  sheet('<button class="ph sph t'+(hash(s.id+'z')%5+1)+'" data-act="photo" data-id="'+esc(s.id)+'" aria-label="Сменить фото"'+bg(s.photo)+'></button>'+
+  sheet(sph(s,'stay')+
    sh(esc(s.name),'')+'<p class="kick">'+(s.from?range(s.from,s.to)+(n?' · '+n+NB+plural(n,'ночь','ночи','ночей'):''):'даты не указаны')+laterTag(s)+'</p>'+
    '<div class="dl">'+dlRow('Адрес',esc(s.address))+dlRow('Заезд и выезд',(s.checkin?'заезд с '+esc(s.checkin):'')+(s.checkout?', выезд до '+esc(s.checkout):''))+dlRow('Телефон',s.phone?'<a href="tel:'+esc(s.phone.replace(/[^+\d]/g,''))+'">'+esc(s.phone)+'</a>':'')+dlRow((s.links||[]).length>1?'Ссылки':'Ссылка',linksHtml(s.links))+dlRow('Цена',pr?money(pr)+(rub(pr)?' · '+rub(pr):'')+(s.paid?' · <span style="color:var(--olive)">оплачено</span>':' · не оплачено'):'')+'</div>'+
    (s.notes?'<p class="nt">'+esc(s.notes)+'</p>':'')+
    '<div class="acts">'+mapBtn(s)+'</div><button class="lnk c" data-act="edit" data-id="'+esc(s.id)+'">Изменить</button>'+offLine())}
 
 function itemCard(id){var f=find(id),x=f.it,pl=planned(x.id);
-  sheet('<button class="ph sph t'+(hash(x.id+'z')%5+1)+'" data-act="photo" data-id="'+esc(x.id)+'" aria-label="Сменить фото"'+bg(x.photo)+'></button>'+
+  sheet(sph(x,f.k)+credLine(x)+wikiLink(x,f)+
    sh(esc(x.name),'')+'<div class="ln" style="display:flex;justify-content:space-between;align-items:center"><span class="kick">'+esc(x.cat||'')+(f.k==='rest'&&x.cuisine?' · '+esc(x.cuisine):'')+laterTag(x)+'</span>'+markBtn(x)+'</div>'+
    '<div class="dl">'+dlRow('Адрес',esc(x.address))+dlRow('Часы',esc(x.hours))+dlRow(f.k==='rest'?'Средний чек':'Билет',f.k==='rest'?(x.check?money(x.check):''):(x.price!=null&&x.price!==''?(+x.price?money(+x.price):'бесплатно'):''))+dlRow((x.links||[]).length>1?'Ссылки':'Ссылка',linksHtml(x.links))+'</div>'+
    (x.notes?'<p class="nt">'+esc(x.notes)+'</p>':'')+
@@ -559,8 +685,40 @@ function evCard(i){var day=getDays()[S.day],e=day.events[i],f=e.ref?find(e.ref):
 function mapPick(id){var f=find(id),it=f.it;
   sheet(sh('<i>На карте</i>','')+'<p class="kick">'+esc(it.name)+'</p><div style="margin-top:8px"><a class="pick" href="'+esc(mapsG(it))+'" target="_blank" rel="noopener"><b>Google Карты</b></a><a class="pick" href="'+esc(mapsY(it))+'" target="_blank" rel="noopener"><b>Яндекс Карты</b></a></div>'+offLine())}
 
-function menu(){prepCopy();sheet(sh('Файл <i>путешествия</i>','<div>'+[['save','Сохранить копию','файл на телефон — на всякий случай'],['share','Поделиться путешествием','отправить файл, например в Telegram'],['open','Открыть копию','вернуть путешествие из файла'],['new','Новое путешествие','начать с чистого листа']].concat(standalone()?[]:[['guide','Как поставить на экран','чтобы открывать значком, без интернета']]).map(function(r){return '<button class="pick" data-act="'+r[0]+'"><b>'+r[1]+'</b><small>'+r[2]+'</small></button>'}).join('')+'</div>'))}
-function chooser(){sheet(sh('Что <i>добавить?</i>','<div>'+[['place','Место или ресторан'],['stay','Отель'],['ev','В программу дня'],['note','Заметку'],['spend','Трату']].map(function(r){return '<button class="pick" data-add="'+r[0]+'"><b>'+r[1]+'</b></button>'}).join('')+'</div>'))}
+function menu(){prepCopy('all');prepCopy('one');sheet(sh('Файл <i>путешествия</i>','<div>'+[['save','Сохранить копию','все поездки — файл на телефон, на всякий случай'],['share','Поделиться путешествием','только эта поездка — отправить файл, например в Telegram'],['open','Открыть копию','вернуть поездки из файла']].concat(standalone()?[]:[['guide','Как поставить на экран','чтобы открывать значком, без интернета']]).concat(S.mode==='example'?[['credits','Фото: Wikimedia Commons','авторы и лицензии фото примера']]:[]).map(function(r){return '<button class="pick" data-act="'+r[0]+'"><b>'+r[1]+'</b><small>'+r[2]+'</small></button>'}).join('')+'</div>'))}
+function credits(){sheet(sh('Фото <i>примера</i>','')+'<p class="kick">Wikimedia Commons, свободные лицензии. Нажми, чтобы открыть страницу файла.</p><div>'+exPhotos().map(function(x){
+  return '<a class="pick cr" href="'+esc(x.url)+'" target="_blank" rel="noopener"><b>'+esc(x.title)+'</b><small>'+esc(x.author)+' — '+esc(x.license)+'</small></a>'}).join('')+'</div>'+offLine())}
+/* ---------- фото места из Wikimedia Commons ----------
+   Наружу уходит только название места и город поездки — или координаты. Ответ — только как данные (текст экранируется). */
+function credLine(x){var c=x.photo&&purl(x.photo)&&x.photoCredit;if(!c)return '';var t='Фото: '+[c.author,c.license].filter(Boolean).join(', ')+' · Wikimedia Commons';
+  return '<p class="cred">'+(c.url?'<a href="'+esc(c.url)+'" target="_blank" rel="noopener">'+esc(t)+'</a>':esc(t))+'</p>'}
+function wikiOk(x,f){return canEdit()&&f.k==='place'&&!isFood(f)&&!purl(x.photo)}
+function wikiLink(x,f){if(!wikiOk(x,f))return '';return navigator.onLine===false?'<span class="wkoff">Найти фото в Википедии — нужен интернет</span>':'<button class="lnk c wk" data-act="wiki" data-id="'+esc(x.id)+'">Найти фото в Википедии</button>'}
+var WK=null,WK_BAD=/map|logo|coat|flag|герб|схем|карта|plan\b|план/i;
+function wkText(h){var d;try{d=new DOMParser().parseFromString('<p>'+String(h||'')+'</p>','text/html')}catch(e){return ''}[].slice.call(d.querySelectorAll('script,style')).forEach(function(x){x.remove()});return (d.body.textContent||'').replace(/\s+/g,' ').trim().slice(0,120)}
+function wikiQuery(x){var q='https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url%7Cextmetadata%7Cmime&iiurlwidth=900';
+  if(x.lat!=null)return q+'&generator=geosearch&ggscoord='+(+x.lat)+'%7C'+(+x.lng)+'&ggsradius=500&ggsnamespace=6&ggslimit=20';
+  return q+'&generator=search&gsrnamespace=6&gsrlimit=20&gsrsearch='+encodeURIComponent((x.name+' '+(S.d.trip.city||'')).trim())}
+function wikiNone(id){sheet(sh('Фото <i>из Википедии</i>','')+'<p class="kick">Не нашли фото — можно добавить своё.</p><div class="acts"><button class="btn main" data-act="photo" data-id="'+esc(id)+'">+ Добавить фото</button></div><button class="lnk c" data-item="'+esc(id)+'">Назад</button>')}
+function wiki(id){var f=find(id);if(!f)return;var x=f.it,my={};WK=my;
+  sheet(sh('Фото <i>из Википедии</i>','')+'<p class="kick">Ищу фото: '+esc(x.name)+'…</p>');
+  var ac=window.AbortController?new AbortController():null,tm=setTimeout(function(){if(ac)ac.abort();if(WK===my){WK=null;wikiNone(id)}},10000);
+  fetch(wikiQuery(x),{signal:ac?ac.signal:undefined,referrerPolicy:'no-referrer',credentials:'omit'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
+    clearTimeout(tm);if(WK!==my)return;var ps=j&&j.query&&j.query.pages?Object.keys(j.query.pages).map(function(k){return j.query.pages[k]}):[];
+    ps.sort(function(a,b){return (+a.index||0)-(+b.index||0)});
+    var out=[];ps.forEach(function(pg){var ii=pg&&pg.imageinfo&&pg.imageinfo[0];if(!ii||out.length>=4)return;var m=ii.extmetadata||{},t=String(pg.title||'');
+      if(!/^image\/(jpeg|png)$/.test(ii.mime||'')||WK_BAD.test(t))return;var th=String(ii.thumburl||''),du=String(ii.descriptionurl||'');
+      if(!/^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(th))return;
+      out.push({th:th,author:wkText(m.Artist&&m.Artist.value),license:wkText(m.LicenseShortName&&m.LicenseShortName.value),url:/^https:\/\/commons\.wikimedia\.org\//.test(du)?du:''})});
+    if(!out.length){WK=null;wikiNone(id);return}WK={id:id,list:out};
+    sheet(sh('Фото <i>из Википедии</i>','')+'<p class="kick">'+esc(x.name)+' — выбери фото</p><div class="wkg">'+out.map(function(o,i){return '<div><button data-act="wkpick" data-i="'+i+'" style="background-image:url(\''+esc(o.th)+'\')" aria-label="Выбрать фото"></button><small>'+esc([o.author,o.license].filter(Boolean).join(', '))+'</small></div>'}).join('')+'</div><p class="quiet">Wikimedia Commons, свободные лицензии. Подпись автора сохранится в карточке.</p><button class="lnk c" data-item="'+esc(id)+'">Назад</button>')
+  }).catch(function(){clearTimeout(tm);if(WK===my){WK=null;wikiNone(id)}})}
+function wikiPick(i){var w=WK,o=w&&w.list[i];if(!o)return;toast('Загружаю фото…');
+  var ac=window.AbortController?new AbortController():null,tm=setTimeout(function(){if(ac)ac.abort()},15000);
+  fetch(o.th,{signal:ac?ac.signal:undefined,referrerPolicy:'no-referrer',credentials:'omit'}).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){clearTimeout(tm);return b},function(e){clearTimeout(tm);throw e}).then(function(b){return shrink(b,1000)}).then(function(b){return addBlob(b)}).then(function(pid){
+    var f=find(w.id);if(!f)return;f.it.photo=pid;f.it.photoCredit=tCred({author:o.author,license:o.license,url:o.url});WK=null;render(true);itemCard(w.id);toast('Фото добавлено')},
+    function(){toast('Не получилось загрузить фото — попробуй ещё раз',5000)})}
+function chooser(){sheet(sh('Что <i>добавить?</i>','<div>'+[['plan','В план — из собранного'],['stay','Отель'],['note','Заметка']].map(function(r){return '<button class="pick" data-add="'+r[0]+'"><b>'+r[1]+'</b></button>'}).join('')+'</div>'))}
 
 /* ---------- разбор ссылки или текста из карт ---------- */
 function hum(s){try{s=decodeURIComponent(s)}catch(e){}return s.replace(/[+_]/g,' ').replace(/\s+/g,' ').trim()}
@@ -599,16 +757,16 @@ function lrow(l){l=l||{url:'',label:''};var auto=!l.label||l.label===labelFor(l.
 function linkRows(links){links=(links||[]).length?links:[null];return '<div class="fld"><span>Ссылка</span><div id="lnks">'+links.map(lrow).join('')+'</div><button class="lnk" data-act="addlink">ещё ссылка</button></div>'}
 function readLinks(){return $$('#lnks .lrow').map(function(r){var u=normUrl(r.querySelector('.lu').value),l=r.querySelector('.ll').value.trim();return u?{url:u,label:l||labelFor(u)}:null}).filter(Boolean)}
 function paidPills(on){return '<div class="fld"><div class="pills" id="paid"><button data-paid="0" class="'+(on?'':'on')+'">Не оплачено</button><button data-paid="1" class="'+(on?'on':'')+'">Оплачено</button></div></div>'}
-var KT={place:'Новое <i>место</i>',stay:'Новый <i>отель</i>',ev:'В программу <i>дня</i>'};
-function addForm(k,edit,origK){F={k:k,edit:edit||null,day:S.day,parsed:null,origK:origK};var v=edit||{};
+var KT={place:'Новое <i>место</i>',food:'Новый <i>ресторан</i>',stay:'Новый <i>отель</i>',ev:'Своё <i>событие</i>'};
+function addForm(k,edit,origK,foodNew){F={k:k,edit:edit||null,day:S.day,parsed:null,origK:origK,food:!!foodNew};var v=edit||{};
   var q=edit?v.later?'':(v.name||v.title):'';
   var body=ta('q',edit?'Название':'Название или ссылка',q,k==='ev'?'Например, Кофе с видом':'Например, Café Miradouro — или вставь ссылку, текст из карт',edit?56:96)+'<p class="got" id="got"></p>'+
     '<div id="nmW" hidden>'+inp('nm','Как назвать?','','ссылку сохраним')+'</div>';
   var det='';
-  if(k==='place'){var food=edit?F.origK==='rest':S.ptab==='food';det=sel('cat','Что это',['— посмотреть —'].concat(SEE_CATS).concat(['— еда —']).concat(FOOD_CATS),v.cat||(food?'Обеды':'Достопримечательности'))+inp('address','Адрес',v.address)+'<div class="two">'+inp('hours','Часы',v.hours,'10:00–18:00')+inp('price',(food?'Чек':'Билет')+', '+CUR[cur()],food?v.check:v.price,'','number')+'</div>'+linkRows(v.links)+ta('notes','Заметка',v.notes)+inp('coords','Точка на карте',v.lat!=null?v.lat+', '+v.lng:'','38.7118, -9.1306')}
+  if(k==='place'){var food=edit?F.origK==='rest':F.food;det=sel('cat','Что это',['— посмотреть —'].concat(SEE_CATS).concat(['— еда —']).concat(FOOD_CATS),v.cat||(food?'Обеды':'Достопримечательности'))+inp('address','Адрес',v.address)+'<div class="two">'+inp('hours','Часы',v.hours,'10:00–18:00')+inp('price',(food?'Чек':'Билет')+', '+CUR[cur()],food?v.check:v.price,'','number')+'</div>'+linkRows(v.links)+ta('notes','Заметка',v.notes)+inp('coords','Точка на карте',v.lat!=null?v.lat+', '+v.lng:'','38.7118, -9.1306')}
   else if(k==='stay')det=inp('address','Адрес',v.address)+'<div class="two">'+inp('from','Заезд',v.from,'','date')+inp('to','Выезд',v.to,'','date')+'</div><div class="two">'+inp('checkin','Заезд с',v.checkin,'14:00')+inp('checkout','Выезд до',v.checkout,'11:00')+'</div><div class="two">'+inp('phone','Телефон',v.phone)+inp('price','Цена, '+CUR[cur()],v.price,'','number')+'</div>'+paidPills(!!v.paid)+linkRows(v.links)+ta('notes','Заметка',v.notes)+inp('coords','Точка на карте',v.lat!=null?v.lat+', '+v.lng:'','38.7110, -9.1295');
   else det=dayChips(F.day)+'<div class="two">'+inp('time','Время',v.time,'13:30')+inp('price','Стоит, '+CUR[cur()],v.price||'','','number')+'</div>'+inp('address','Адрес',v.address)+ta('notes','Заметка',v.notes);
-  sheet(sh(edit?'Изменить':KT[k],'')+body+moreLink(!!edit,det)+'<div class="save"><button class="btn main" data-act="fsave">Сохранить</button></div>'+(edit?'<button class="lnk c" data-act="fdel">Удалить</button>':''));
+  sheet(sh(edit?'Изменить':KT[k==='place'&&F.food?'food':k],'')+body+moreLink(!!edit,det)+'<div class="save"><button class="btn main" data-act="fsave">Сохранить</button></div>'+(edit?'<button class="lnk c" data-act="fdel">Удалить</button>':''));
   if(edit&&v.later){$('#f-q').placeholder='Впиши название';}}
 function val(id){var e=$('#f-'+id);return e?e.value.trim():''}
 function coords(s){var m=String(s).match(/(-?\d+[.,]\d+)\s*[,;\s]\s*(-?\d+[.,]\d+)/);return m?{lat:+m[1].replace(',','.'),lng:+m[2].replace(',','.')}:null}
@@ -619,18 +777,18 @@ function fsave(){var k=F.k,q=val('q'),nm=val('nm');if(negIn()){toast(NEG);return
   var c=coords(val('coords'))||(P.lat!=null?{lat:P.lat,lng:P.lng}:null);
   if(k==='ev'){var days=getDays();if(!days.length){toast('Сначала выбери даты поездки');return}var e=F.edit||{type:'own'};var from=F.edit?days[S.day]:null;
     e.title=name;e.time=val('time');e.price=numIn(val('price'));e.address=val('address')||P.address||e.address||'';e.notes=val('notes');if(P.links.length)e.links=mergeLinks(e.links||[],P.links);
-    if(from){var ei=from.events.indexOf(e);if(ei>=0)from.events.splice(ei,1)}var to=days[F.day];to.events.push(e);sortEv(to);S.day=F.day;closeSheet();S.screen='days';render();toast(F.edit?'Сохранено':'Добавлено: '+dmon(to.date));return}
+    if(from){var ei=from.events.indexOf(e);if(ei>=0)from.events.splice(ei,1)}var to=days[F.day];to.events.push(e);sortEv(to);S.day=F.day;dayMem(S.day);closeSheet();S.screen='trip';render();toast(F.edit?'Сохранено':'Добавлено: '+dmon(to.date));return}
   var o=F.edit||{id:uid(k[0])};o.name=name;if(later)o.later=true;else delete o.later;
   o.address=val('address')||P.address||o.address||'';o.notes=val('notes');o.links=mergeLinks(readLinks(),P.links);delete o.link;delete o.menu;if(c){o.lat=c.lat;o.lng=c.lng}
   if(k==='stay'){o.from=val('from');o.to=val('to');o.checkin=val('checkin');o.checkout=val('checkout');o.phone=val('phone')||P.phone||'';o.price=numIn(val('price'));var pp=$('#paid .on');o.paid=!!(pp&&pp.dataset.paid==='1');if(!F.edit)S.d.stays.push(o);closeSheet();S.screen='trip'}
-  else{var cat=val('cat');var food=cat?FOOD_CATS.indexOf(cat)>=0:(P.food||S.ptab==='food');if(!cat||cat.charAt(0)==='—')cat=food?'Обеды':'Достопримечательности';o.cat=cat;o.hours=val('hours')||P.hours||o.hours||'';o.phone=P.phone||o.phone;
+  else{var cat=val('cat');var food=cat?FOOD_CATS.indexOf(cat)>=0:(P.food||F.food);if(!cat||cat.charAt(0)==='—')cat=food?'Обеды':'Достопримечательности';o.cat=cat;o.hours=val('hours')||P.hours||o.hours||'';o.phone=P.phone||o.phone;
     if(food){o.check=val('price')?numIn(val('price')):o.check;delete o.price}else{o.price=val('price')?numIn(val('price')):o.price}
-    o.status=o.status||'extra';var inR=S.d.restaurants.indexOf(o),inP=S.d.places.indexOf(o);if(inR>=0)S.d.restaurants.splice(inR,1);if(inP>=0)S.d.places.splice(inP,1);(food?S.d.restaurants:S.d.places).push(o);closeSheet();S.screen='places'}
+    o.status=o.status||'extra';var inR=S.d.restaurants.indexOf(o),inP=S.d.places.indexOf(o);if(inR>=0)S.d.restaurants.splice(inR,1);if(inP>=0)S.d.places.splice(inP,1);(food?S.d.restaurants:S.d.places).push(o);closeSheet();S.screen=food?'food':'places'}
   render();window.scrollTo(0,0);if(NOSAVE)toast('Добавлено, но не сохранится — сохрани копию',4000);else toast(later?'Сохранено. Название — дополни позже':'Сохранено: '+name)}
 function fdel(){var e=F.edit;if(!e)return;if(F.k==='ev'){var dy=getDays()[S.day],ei=dy?dy.events.indexOf(e):-1;if(ei>=0)dy.events.splice(ei,1)}else[S.d.stays,S.d.restaurants,S.d.places].forEach(function(l){var i=l.indexOf(e);if(i>=0)l.splice(i,1)});closeSheet();render(true);toast('Удалено')}
-function tripForm(){var t=S.d.trip;sheet(sh('Моя <i>поездка</i>','')+inp('title','Название',t.title,'Например, Лиссабон на четыре дня')+'<div class="two">'+inp('from','Первый день',t.dateFrom,'','date')+inp('to','Последний день',t.dateTo,'','date')+'</div>'+'<div class="save"><button class="btn main" data-act="tsave">Сохранить</button></div>')}
+function tripForm(){var t=S.d.trip;sheet(sh('Моя <i>поездка</i>','')+inp('title','Название',t.title,'Например, Лиссабон на четыре дня')+'<div class="two">'+inp('from','Первый день',t.dateFrom,'','date')+inp('to','Последний день',t.dateTo,'','date')+'</div>'+'<div class="save"><button class="btn main" data-act="tsave">Сохранить</button></div>'+(S.mode==='mine'?'<button class="lnk c" data-act="tdel">Удалить поездку</button>':''))}
 function noteForm(i){var n=i>=0?S.d.info[i]:null;F={k:'note',i:i,photos:n?(n.photos||[]).slice():[]};
-  sheet(sh(n?'<i>Заметка</i>':'Новая <i>заметка</i>','')+ta('text','Что записать',n?n.text:'','Например, номер брони или телефон',120)+inp('title','Коротко, как назвать',n?n.title:'','Например, Бронь отеля')+
+  sheet(sh(n?'<i>Заметка</i>':'Новая <i>заметка</i>','')+ta('text','Заметка',n?n.text:'','Например, номер брони или телефон',140)+
    '<div class="fld"><span>Фото и скриншоты</span>'+thumbs(F.photos,'f',true)+'<button class="btn" data-act="nphoto" style="margin-top:10px">Добавить фото</button></div>'+
    '<div class="save"><button class="btn main" data-act="nsave" data-i="'+i+'">Сохранить</button></div>'+(n?'<button class="lnk c" data-act="ndel" data-i="'+i+'">Удалить</button>':''))}
 function refreshNoteThumbs(){var w=$('#nth');if(w)w.outerHTML=thumbs(F.photos,'f',true)}
@@ -656,12 +814,23 @@ function toDayForm(id){var it=find(id).it,days=getDays();F={k:'todo',id:id,day:S
   if(!days.length){toast('Сначала выбери даты поездки');return}
   sheet(sh('В программу <i>дня</i>','')+'<p class="kick">'+esc(it.name)+'</p>'+dayChips(F.day)+inp('time','Во сколько',({Завтраки:'09:00',Кофейни:'10:30',Обеды:'13:30',Ужины:'20:00'})[it.cat]||'12:00','','')+'<div class="save"><button class="btn main" data-act="tdsave">Добавить</button></div>')}
 
+/* «В план — из собранного»: сначала Места, потом Еда; нажатие — день и время, без повторного ввода */
+function thumbRo(it,k){return purl(it.photo)?'<span class="ph"'+bg(it.photo)+'></span>':'<span class="ph em">'+ill(illKind(it,k))+'</span>'}
+function planPick(){if(!getDays().length){toast('Сначала выбери даты поездки');tripForm();return}
+  var all=items(),grp=[['Места',all.filter(function(f){return !isFood(f)})],['Еда',all.filter(isFood)]].filter(function(g){return g[1].length});
+  var body=grp.map(function(g){return '<p class="kick" style="margin-top:14px">'+g[0]+'</p>'+g[1].map(function(f){var x=f.it,pl=planned(x.id);
+    return '<button class="row" data-plan="'+esc(x.id)+'">'+thumbRo(x,f.k)+'<span><span class="s">'+(pl?'<span class="pl">в плане '+dshort(pl)+'</span>':esc(x.cat||''))+'</span><div class="t">'+esc(x.name)+'</div></span></button>'}).join('')}).join('');
+  sheet(sh('В план <i>из собранного</i>','')+(body||'<p class="quiet">Пока нечего: добавь места во вкладках «Места» и «Еда».</p>')+'<button class="lnk c q" data-add="ev">Своё событие</button>')}
+
 /* ---------- хранение: IndexedDB, запасной путь localStorage ----------
-   База «turistik», версия схемы БАЗЫ 1: хранилища state (одна запись 'main') и files (фото Blob по id).
+   База «turistik», версия схемы БАЗЫ 1: хранилища state и files (фото Blob по id, общие для всех поездок).
+   В state: 'trips' — все поездки {v:3,cur,list:[{id,d}]} (с доработки 3); 'main' — одна поездка прежних версий.
+   'main' не переписываем: при первом запуске новой версии он становится первой поездкой в 'trips' и удаляется
+   в той же транзакции, что и первая успешная запись 'trips' (не записалось — 'main' остаётся как страховка).
    Новая версия базы: поднять номер в indexedDB.open и ДОБАВИТЬ хранилища в onupgradeneeded — ничего не удалять.
-   Версия схемы ДАННЫХ — поле v (сейчас 2); переход старых полей в новые — в migrate(), она не удаляет записи.
-   Если migrate упала — сохранённое не трогаем (NOSAVE). */
-var NOSAVE=false,LOADED=false,DB=null,LSMODE=false,BLOBS={},URLS={},saveT=null,lastJSON='',LSK='turistik-state';
+   Версия схемы данных поездки — поле v (2); переход старых полей в новые — в migrate(), она не удаляет записи.
+   Если миграция упала — сохранённое не трогаем (NOSAVE). Фото удаляются, только если на них не ссылается ни одна поездка. */
+var OLDGONE=false,NOSAVE=false,LOADED=false,DB=null,LSMODE=false,BLOBS={},URLS={},saveT=null,lastJSON='',LSK='turistik-state',LSK3='turistik-trips',SKEY='trips';
 function openDB(){return new Promise(function(res,rej){if(!window.indexedDB)return rej(new Error('no idb'));var r;try{r=indexedDB.open('turistik',1)}catch(e){return rej(e)}
   r.onupgradeneeded=function(){var db=r.result;if(!db.objectStoreNames.contains('state'))db.createObjectStore('state');if(!db.objectStoreNames.contains('files'))db.createObjectStore('files')};
   r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)};r.onblocked=function(){rej(new Error('blocked'))}})}
@@ -673,16 +842,18 @@ function nosave(){NOSAVE=true;clearTimeout(saveT);var b=$('#nsbar');if(b)b.hidde
 var READ_FAIL='Не получилось открыть сохранённое. Ничего не удалено — закрой Туристик и открой снова';
 function saveErr(e){if(isQuota(e))warnQuota();else toast('Не получилось сохранить. Сохрани копию через ⋯',5000)}
 function schedSave(){if(S.mode!=='mine'||NOSAVE||!LOADED)return;clearTimeout(saveT);saveT=setTimeout(saveNow,300)}
-function saveNow(strict){clearTimeout(saveT);saveT=null;if(S.mode!=='mine'||NOSAVE||!LOADED)return strict?Promise.reject(new Error('nosave')):Promise.resolve();var j=JSON.stringify(S.d);if(j===lastJSON)return Promise.resolve();
-  if(LSMODE){try{localStorage.setItem(LSK,j);lastJSON=j}catch(e){saveErr(e);if(strict)return Promise.reject(e)}return Promise.resolve()}
+function saveNow(strict){clearTimeout(saveT);saveT=null;if(S.mode!=='mine'||NOSAVE||!LOADED)return strict?Promise.reject(new Error('nosave')):Promise.resolve();var j=JSON.stringify(S.all);if(j===lastJSON)return Promise.resolve();
+  if(LSMODE){try{localStorage.setItem(LSK3,j);lastJSON=j;try{localStorage.removeItem(LSK)}catch(e2){}}catch(e){saveErr(e);if(strict)return Promise.reject(e)}return Promise.resolve()}
   if(!DB)return strict?Promise.reject(new Error('nodb')):Promise.resolve();var snap=JSON.parse(j);
-  return tx('state','readwrite',function(st){return st.put(snap,'main')}).then(function(){lastJSON=j},function(e){saveErr(e);if(strict)throw e})}
+  return tx('state','readwrite',function(st){var q=st.put(snap,SKEY);if(!OLDGONE)st.delete('main');return q}).then(function(){OLDGONE=true;try{localStorage.removeItem(LSK)}catch(e){}}).then(function(){lastJSON=j},function(e){saveErr(e);if(strict)throw e})}
 function addBlob(blob,id){id=id||uid('f');BLOBS[id]=blob;if(URLS[id])URL.revokeObjectURL(URLS[id]);URLS[id]=URL.createObjectURL(blob);
   if(S.mode!=='mine'||!DB||LSMODE)return Promise.resolve(id);
   return tx('files','readwrite',function(st){return st.put(blob,id)}).then(function(){return id},function(e){saveErr(e);throw e})}
 function collectIds(d){var ids=[];if(d.trip&&d.trip.cover)ids.push(d.trip.cover);[d.stays,d.restaurants,d.places].forEach(function(l){(l||[]).forEach(function(x){if(x.photo)ids.push(x.photo)})});(d.info||[]).forEach(function(n){(n.photos||[]).forEach(function(p){ids.push(p)})});
   return ids.filter(function(x,i){return typeof x==='string'&&ids.indexOf(x)===i})}
-function gc(){if(S.mode!=='mine'||NOSAVE||!LOADED)return Promise.resolve();var keep={};collectIds(S.d).forEach(function(id){keep[id]=1});var drop=Object.keys(BLOBS).filter(function(id){return !keep[id]});
+function allIds(){var keep={};S.all.list.forEach(function(e){collectIds(e.d).forEach(function(id){keep[id]=1})});return keep}
+// сборка мусора: только фото, на которые не ссылается НИ ОДНА поездка
+function gc(){if(S.mode!=='mine'||NOSAVE||!LOADED||!S.all)return Promise.resolve();var keep=allIds();var drop=Object.keys(BLOBS).filter(function(id){return !keep[id]});
   drop.forEach(function(id){if(URLS[id])URL.revokeObjectURL(URLS[id]);delete URLS[id];delete BLOBS[id]});
   if(!DB||LSMODE)return Promise.resolve();
   return new Promise(function(res){var t=DB.transaction('files','readwrite'),st=t.objectStore('files'),c=st.openCursor();c.onsuccess=function(){var cu=c.result;if(cu){if(!keep[cu.key])cu.delete();cu.continue()}};t.oncomplete=res;t.onerror=res;t.onabort=res})}
@@ -704,59 +875,92 @@ function viewStep(n){if(!V)return;V.i=(V.i+n+V.ids.length)%V.ids.length;drawView
 /* ---------- копия: сохранить, поделиться, открыть ---------- */
 function slug(s){var TR={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sch',ы:'y',э:'e',ю:'yu',я:'ya'};return ((s||'puteshestvie').toLowerCase().split('').map(function(c){return TR[c]!=null?TR[c]:/[a-z0-9]/.test(c)?c:'-'}).join('').replace(/-+/g,'-').replace(/^-|-$/g,'').slice(0,40))||'puteshestvie'}
 function b64(blob){return new Promise(function(res){var r=new FileReader();r.onload=function(){res(r.result)};r.onerror=function(){res(null)};r.readAsDataURL(blob)})}
-var PREP=null;
-function buildCopy(){var d=S.d,ids=collectIds(d).filter(function(id){return BLOBS[id]});
+var PREP={};
+// kind: 'all' — все поездки (Сохранить копию), 'one' — открытая поездка (Поделиться, формат прежних версий)
+function buildCopy(kind){var one=kind==='one',list=one?null:S.all.list,ids;
+  if(one)ids=collectIds(S.d);else{var k={};list.forEach(function(e){collectIds(e.d).forEach(function(id){k[id]=1})});ids=Object.keys(k)}
+  ids=ids.filter(function(id){return BLOBS[id]});
   return Promise.all(ids.map(function(id){return b64(BLOBS[id])})).then(function(arr){var files={};ids.forEach(function(id,i){if(arr[i])files[id]=arr[i]});
-    return {name:'turistik-'+slug(d.trip.title)+'-'+todayISO()+'.json',blob:new Blob([JSON.stringify({app:'turistik',v:2,saved:new Date().toISOString(),data:d,files:files})],{type:'application/json'})}})}
-function prepCopy(){var p={ready:null};p.promise=buildCopy().then(function(f){p.ready=f;return f});PREP=p;return p}
+    var nm=one||list.length===1?slug((one?S.d:list[0].d).trip.title):'vse-poezdki';
+    var body=one?{app:'turistik',v:2,saved:new Date().toISOString(),data:S.d,files:files}:{app:'turistik',v:3,saved:new Date().toISOString(),cur:S.all.cur,trips:list.map(function(e){return {id:e.id,data:e.d}}),files:files};
+    return {name:'turistik-'+nm+'-'+todayISO()+'.json',blob:new Blob([JSON.stringify(body)],{type:'application/json'})}})}
+function prepCopy(kind){var p={ready:null};p.promise=buildCopy(kind).then(function(f){p.ready=f;return f});PREP[kind]=p;return p}
 function download(f){var a=document.createElement('a');a.href=URL.createObjectURL(f.blob);a.download=f.name;a.rel='noopener';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000)}
 function shareable(f){var file=null;try{file=new File([f.blob],f.name,{type:'application/json'})}catch(e){return null}try{return navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})?file:null}catch(e){return null}}
 function deliver(f,kind,keepSheet){var file=shareable(f);
   if(file&&(kind==='share'||platform())){navigator.share({files:[file]}).then(function(){if(!keepSheet)closeSheet()},function(e){if(e&&e.name==='AbortError')return;if(e&&e.name==='NotAllowedError'){READY={f:f,kind:kind};sheet(sh('Копия <i>готова</i>','')+'<div class="acts"><button class="btn main" data-act="sendready">'+(kind==='share'?'Отправить':'Сохранить')+'</button></div>');return}download(f);toast(kind==='share'?'Файл скачан — отправь его в Telegram через скрепку':'Копия сохранена: '+f.name,5000)});return}
   download(f);if(!keepSheet)closeSheet();toast(kind==='share'?'Файл скачан — отправь его в Telegram через скрепку':'Копия сохранена: '+f.name,5000)}
 var READY=null;
-function copyAction(kind,keepSheet){var p=PREP||prepCopy();if(p.ready){deliver(p.ready,kind,keepSheet);PREP=null;return}toast('Собираю копию…');p.promise.then(function(f){PREP=null;deliver(f,kind,keepSheet)})}
+function copyAction(kind,keepSheet){var ck=kind==='share'?'one':'all',p=PREP[ck]||prepCopy(ck);delete PREP[ck];if(p.ready){deliver(p.ready,kind,keepSheet);return}toast('Собираю копию…');p.promise.then(function(f){deliver(f,kind,keepSheet)})}
 function dataUrlBlob(u){var m=String(u).match(/^data:([^;,]*)(;base64)?,(.*)$/);if(!m)return null;var s=m[2]?atob(m[3]):decodeURIComponent(m[3]),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:m[1]||'image/jpeg'})}
 var PENDING=null;
 var BAD_FILE='Этот файл не открылся';
-function readCopy(text){try{var o=JSON.parse(text);if(!o||typeof o!=='object')throw 0;var d=o.data&&typeof o.data==='object'?o.data:o;if(!d.trip||typeof d.trip!=='object'||!Array.isArray(d.stays)){toast(BAD_FILE+': это не копия Туристика',5000);return}
+function isTripData(d){return !!d&&typeof d==='object'&&!Array.isArray(d)&&!!d.trip&&typeof d.trip==='object'&&Array.isArray(d.stays)}
+// фото, вписанные прямо в данные (data:image), выносим в files
+function inlinePhotos(d,files){var inl=function(x,k){if(x&&typeof x==='object'&&typeof x[k]==='string'&&/^data:image\//.test(x[k])){var id=uid('f');files[id]=x[k];x[k]=id}};
+  inl(d.trip,'cover');[d.stays,d.restaurants,d.places].forEach(function(l){if(Array.isArray(l))l.forEach(function(x){inl(x,'photo')})})}
+// id фото из файла, которые уже заняты в базе, получают новые — чтобы чужое фото не легло поверх своего
+function remapIds(ds,files){var map={};Object.keys(files).forEach(function(id){if(BLOBS[id]){var n=uid('f');map[id]=n;files[n]=files[id];delete files[id]}});
+  if(!Object.keys(map).length)return;var m=function(v){return map[v]||v};
+  ds.forEach(function(d){if(d.trip.cover)d.trip.cover=m(d.trip.cover);[d.stays,d.restaurants,d.places].forEach(function(l){l.forEach(function(x){if(x.photo)x.photo=m(x.photo)})});d.info.forEach(function(n){n.photos=n.photos.map(m)})})}
+function readCopy(text){try{var o=JSON.parse(text);if(!o||typeof o!=='object'||Array.isArray(o))throw 0;
   var files={},fs=o.files&&typeof o.files==='object'?o.files:{};Object.keys(fs).forEach(function(k){if(ID_RE.test(k)&&typeof fs[k]==='string'&&/^data:image\//.test(fs[k]))files[k]=fs[k]});
-  var inl=function(x,k){if(x&&typeof x==='object'&&typeof x[k]==='string'&&/^data:image\//.test(x[k])){var id=uid('f');files[id]=x[k];x[k]=id}};
-  inl(d.trip,'cover');[d.stays,d.restaurants,d.places].forEach(function(l){if(Array.isArray(l))l.forEach(function(x){inl(x,'photo')})});
-  var nd=migrate(d);JSON.stringify(nd);PENDING={d:nd,files:files};
-  if(isEmpty()){applyOpen();return}
-  prepCopy();
-  sheet(sh('Открыть <i>копию?</i>','')+'<p class="kick">Заменить текущее путешествие «'+esc(S.d.trip.title||'без названия')+'» на «'+esc(PENDING.d.trip.title||'без названия')+'»?</p><p class="quiet">Сначала можно сохранить копию текущего — на всякий случай.</p>'+
-   '<div class="acts"><button class="btn" data-act="presave">Сохранить копию текущего</button><button class="btn main" data-act="doopen">Заменить</button></div><button class="lnk c" data-act="close">Отмена</button>')}
+  if(Array.isArray(o.trips)){
+    // файл со всеми поездками — заменить все, с вопросом
+    var seen={},cur=null,list=[];o.trips.forEach(function(x){if(!x||typeof x!=='object')return;var d=x.data&&typeof x.data==='object'?x.data:x;if(!isTripData(d))return;inlinePhotos(d,files);var e={id:tId(x.id,'t',seen),d:migrate(d)};if(x.id===o.cur)cur=e.id;list.push(e)});
+    if(!list.length){toast(BAD_FILE+': это не копия Туристика',5000);return}
+    JSON.stringify(list);PENDING={all:true,list:list,cur:cur||list[0].id,files:files};
+    if(allEmpty()){applyOpen();return}
+    prepCopy('all');
+    sheet(sh('Открыть <i>копию?</i>','')+'<p class="kick">Заменить все поездки на копию? В ней '+list.length+NB+plural(list.length,'поездка','поездки','поездок')+'.</p><p class="quiet">Сначала можно сохранить копию своих — на всякий случай.</p>'+
+     '<div class="acts"><button class="btn" data-act="presave">Сохранить копию своих</button><button class="btn main" data-act="doopen">Заменить</button></div><button class="lnk c" data-act="close">Отмена</button>');return}
+  // файл одной поездки (и копии прежних версий) — добавляется в список, ничего не заменяет
+  var d=o.data&&typeof o.data==='object'?o.data:o;if(!isTripData(d)){toast(BAD_FILE+': это не копия Туристика',5000);return}
+  inlinePhotos(d,files);var nd=migrate(d);JSON.stringify(nd);PENDING={all:false,d:nd,files:files};applyOpen()}
   catch(e){PENDING=null;toast(BAD_FILE,5000)}}
-function applyOpen(){var P=PENDING;PENDING=null;if(!P)return;var blobs={};Object.keys(P.files).forEach(function(id){try{var b=dataUrlBlob(P.files[id]);if(b)blobs[id]=b}catch(e){}});
-  var old=S.d,oldJ=lastJSON,mem=NOSAVE||LSMODE||!DB;
+function applyOpen(){var P=PENDING;PENDING=null;if(!P)return;remapIds(P.all?P.list.map(function(e){return e.d}):[P.d],P.files);
+  var blobs={};Object.keys(P.files).forEach(function(id){try{var b=dataUrlBlob(P.files[id]);if(b)blobs[id]=b}catch(e){}});
+  var oldAll=S.all,oldCur=S.all.cur,oldList=S.all.list.slice(),oldJ=lastJSON,mem=NOSAVE||LSMODE||!DB;
   var w=mem?Promise.resolve():tx('files','readwrite',function(st){var q;Object.keys(blobs).forEach(function(id){q=st.put(blobs[id],id)});return q});
   w.then(function(){Object.keys(blobs).forEach(function(id){BLOBS[id]=blobs[id];if(URLS[id])URL.revokeObjectURL(URLS[id]);URLS[id]=URL.createObjectURL(blobs[id])});
-    S.d=P.d;if(NOSAVE)return 'nosave';lastJSON='';return saveNow(true)})
-   .then(function(r){S.day=0;S.ptab='all';ui('day',0);if(r!=='nosave')gc();go('trip');toast(r==='nosave'?'Путешествие открыто, но не сохранится — сохрани копию':'Открыто: '+(S.d.trip.title||'без названия'),r==='nosave'?6000:2800)},
-     function(e){S.d=old;lastJSON=oldJ;render(true);if(isQuota(e))warnQuota();else toast('Не получилось открыть копию — текущее путешествие не тронуто',6000)})}
-function newTrip(){var old=S.d,oldJ=lastJSON;S.d=emptyData();
-  if(NOSAVE){S.day=0;S.ptab='all';go('trip');toast('Новое путешествие — но изменения сейчас не сохраняются',6000);return}
-  saveNow(true).then(function(){S.day=0;S.ptab='all';ui('day',0);gc();go('trip');toast('Новое путешествие')},function(e){S.d=old;lastJSON=oldJ;render(true);if(isQuota(e))warnQuota();else toast('Не получилось начать новое — текущее путешествие не тронуто',6000)})}
-function startExample(){saveNow().catch(function(){});S.mine=S.d;S.d=migrate(clone(window.DEMO));S.mode='example';S.day=0;S.ptab='all';go('trip')}
-function endExample(){if(S.mode!=='example')return;Object.keys(BLOBS).forEach(function(id){if(id.indexOf('ex')===0){URL.revokeObjectURL(URLS[id]);delete URLS[id];delete BLOBS[id]}});S.d=S.mine;S.mine=null;S.mode='mine';S.day=0;S.ptab='all';go('trip')}
+    if(P.all){S.all={v:3,cur:P.cur,list:P.list}}
+    else{var e=newEntry(P.d),i=S.all.list.indexOf(entry(S.all.cur));if(i>=0&&isEmpty(S.all.list[i].d))S.all.list[i]=e;else S.all.list.push(e);S.all.cur=e.id}
+    openTrip(S.all.cur);if(NOSAVE)return 'nosave';lastJSON='';return saveNow(true)})
+   .then(function(r){if(r!=='nosave')gc();go('trip');
+     toast(r==='nosave'?'Открыто, но не сохранится — сохрани копию':P.all?'Открыто: '+S.all.list.length+NB+plural(S.all.list.length,'поездка','поездки','поездок')+' из копии':'Добавлено в твои поездки',r==='nosave'?6000:2800)},
+     function(e){if(P.all)S.all=oldAll;else{S.all.list=oldList;S.all.cur=oldCur}openTrip(S.all.cur);lastJSON=oldJ;render(true);if(isQuota(e))warnQuota();else toast('Не получилось открыть копию — твои поездки не тронуты',6000)})}
+// «Новая поездка»: пустая уже есть — открываем её, а не плодим пустые
+function newTrip(){var em=S.all.list.filter(function(e){return isEmpty(e.d)})[0];if(em){openTrip(em.id);go('trip');return}
+  var oldCur=S.all.cur,oldJ=lastJSON,e=newEntry();S.all.list.push(e);openTrip(e.id);
+  if(NOSAVE){go('trip');toast('Новая поездка — но изменения сейчас не сохраняются',6000);return}
+  saveNow(true).then(function(){go('trip')},function(er){S.all.list.splice(S.all.list.indexOf(e),1);openTrip(oldCur);lastJSON=oldJ;render(true);if(isQuota(er))warnQuota();else toast('Не получилось создать поездку',6000)})}
+function delTripAsk(){var t=S.d.trip;sheet(sh('Удалить <i>поездку?</i>','')+'<p class="kick">Удалить поездку „'+esc(t.title||'без названия')+'“ навсегда? Фото и заметки тоже удалятся.</p><div class="acts"><button class="btn" data-act="tdelok">Да, удалить навсегда</button></div><button class="lnk c" data-act="trip">Не удалять</button>')}
+function delTrip(){var e=entry(S.all.cur);if(!e)return;var oldList=S.all.list.slice(),oldCur=S.all.cur,oldJ=lastJSON,i=S.all.list.indexOf(e);
+  S.all.list.splice(i,1);var last=!S.all.list.length;if(last)S.all.list.push(newEntry());openTrip(S.all.list[0].id);
+  var done=function(){closeSheet();go(last?'trip':'trips');toast('Поездка удалена')};
+  if(NOSAVE){done();return}
+  saveNow(true).then(function(){return gc()}).then(done,function(er){S.all.list=oldList;openTrip(oldCur);lastJSON=oldJ;render(true);if(isQuota(er))warnQuota();else toast('Не получилось удалить — поездка на месте',6000)})}
+function exPhotos(){return (window.DEMO&&window.DEMO.photos)||[]}
+function startExample(){saveNow().catch(function(){});exPhotos().forEach(function(x){URLS[x.id]=x.file;if(/^https?:$/.test(location.protocol))fetch(x.file).catch(function(){})});
+  S.mine=S.d;S.d=migrate(clone(window.DEMO));S.mode='example';S.day=0;go('trip')}
+function endExample(){if(S.mode!=='example')return;exPhotos().forEach(function(x){if(URLS[x.id]===x.file)delete URLS[x.id]});Object.keys(BLOBS).forEach(function(id){if(id.indexOf('ex')===0){URL.revokeObjectURL(URLS[id]);delete URLS[id];delete BLOBS[id]}});S.d=S.mine;S.mine=null;S.mode='mine';S.day=0;go('trip')}
 
 /* ---------- нажатия ---------- */
-$('#fab').addEventListener('click',function(){if(S.screen==='money')spendForm();else chooser()});
+$('#fab').addEventListener('click',function(){if(S.screen==='money')spendForm();else if(S.screen==='places'||S.screen==='food')addForm('place',null,null,S.screen==='food');else chooser()});
 var DELBK=null;
 document.addEventListener('click',function(ev){var del=ev.target.closest('[data-act=fdel],[data-act=ndel],[data-act=sdel]');if(del&&!del.dataset.sure){var c=document.createElement('div');c.className='acts';c.id='delask';c.innerHTML='<p class="kick" style="text-align:center;margin-bottom:10px">Удалить?</p><button class="btn" data-act="'+del.dataset.act+'" data-sure="1"'+(del.dataset.i!=null?' data-i="'+esc(del.dataset.i)+'"':'')+'>Да, удалить</button><button class="lnk c" data-act="nodel">Не удалять</button>';DELBK=del;del.replaceWith(c);ev.stopImmediatePropagation();return}},true);
-document.addEventListener('click',function(ev){var el=ev.target.closest('[data-act],[data-go],[data-day],[data-ev],[data-stay],[data-item],[data-note],[data-ptab],[data-mark],[data-cat],[data-add],[data-dch],[data-spc],[data-bcur],[data-sp],[data-view],[data-thx],[data-paid]');if(!el)return;var d=el.dataset;
+document.addEventListener('click',function(ev){var el=ev.target.closest('[data-act],[data-go],[data-day],[data-ev],[data-stay],[data-item],[data-note],[data-trip],[data-plan],[data-mark],[data-cat],[data-add],[data-dch],[data-spc],[data-bcur],[data-sp],[data-view],[data-thx],[data-paid]');if(!el)return;var d=el.dataset;
   if(d.go){go(d.go);return}
-  if(d.day!=null){S.day=+d.day;if(S.mode==='mine')ui('day',S.day);render(true);return}
+  if(d.day!=null){S.day=+d.day;dayMem(S.day);render(true);return}
+  if(d.trip){openTrip(d.trip);go('trip');return}
+  if(d.plan){toDayForm(d.plan);return}
   if(d.ev!=null){evCard(+d.ev);return}
   if(d.stay){stayCard(d.stay);return}
   if(d.item){itemCard(d.item);return}
   if(d.note!=null){noteForm(+d.note);return}
-  if(d.ptab){S.ptab=d.ptab;render(true);return}
   if(d.mark){var x=find(d.mark).it;x.status=NEXT[x.status||'extra'];$$('[data-mark]').filter(function(b){return b.dataset.mark===x.id}).forEach(function(b){b.className='mark '+x.status;b.textContent=MARK[x.status]});schedSave();return}
   if(d.cat!=null){catForm(+d.cat);return}
-  if(d.add){var k=d.add;if(k==='note')noteForm(-1);else if(k==='spend')spendForm();else addForm(k);return}
+  if(d.add){var k=d.add;if(k==='note')noteForm(-1);else if(k==='plan')planPick();else addForm(k);return}
   if(d.dch!=null){F.day=+d.dch;$$('#dch .chip').forEach(function(c){c.classList.toggle('on',c===el)});return}
   if(d.spc!=null){$$('#spc button').forEach(function(b){b.classList.toggle('on',b===el)});return}
   if(d.paid!=null){$$('#paid button').forEach(function(b){b.classList.toggle('on',b===el)});return}
@@ -772,6 +976,9 @@ document.addEventListener('click',function(ev){var el=ev.target.closest('[data-a
    case 'guide':guide();break;
    case 'install':if(DEFER){var de=DEFER;DEFER=null;de.prompt();(de.userChoice||Promise.resolve({})).then(function(r){if(r&&r.outcome==='accepted'){ui('guideOff',1);closeSheet()}else guide()})}break;
    case 'example':startExample();break;
+   case 'credits':credits();break;
+   case 'wiki':wiki(d.id);break;
+   case 'wkpick':wikiPick(+d.i);break;
    case 'unexample':endExample();break;
    case 'cover':photoFor={cover:1};$('#fPhoto').value='';$('#fPhoto').click();break;
    case 'photo':photoFor={id:d.id};$('#fPhoto').value='';$('#fPhoto').click();break;
@@ -789,8 +996,8 @@ document.addEventListener('click',function(ev){var el=ev.target.closest('[data-a
    case 'fsave':fsave();break;
    case 'fdel':fdel();break;
    case 'toDay':toDayForm(d.id);break;
-   case 'tdsave':{var f2=find(F.id),it=f2.it,dd=getDays()[F.day];dd.events.push({time:val('time'),type:f2.k==='rest'?'meal':'place',title:it.name,ref:it.id,price:0,notes:''});sortEv(dd);S.day=F.day;closeSheet();render(true);toast('В программе: '+dmon(dd.date)+', '+val('time'));break}
-   case 'nsave':{var tx_=val('text');if(!tx_&&!F.photos.length){$('#f-text').focus();toast('Впиши, что записать, или добавь фото');break}var ni=+d.i,old=ni>=0?S.d.info[ni]:null;var n={id:old?old.id:uid('n'),title:val('title')||(tx_?tx_.split(/[.\n]/)[0].slice(0,40):'Фото'),text:tx_,photos:F.photos.slice()};if(old)S.d.info[ni]=n;else S.d.info.push(n);closeSheet();S.screen='trip';render(true);break}
+   case 'tdsave':{var f2=find(F.id),it=f2.it,dd=getDays()[F.day];dd.events.push({time:val('time'),type:f2.k==='rest'?'meal':'place',title:it.name,ref:it.id,price:0,notes:''});sortEv(dd);S.day=F.day;dayMem(S.day);closeSheet();render(true);toast('В программе: '+dmon(dd.date)+', '+val('time'));break}
+   case 'nsave':{var tx_=val('text');if(!tx_&&!F.photos.length){$('#f-text').focus();toast('Впиши, что записать, или добавь фото');break}var ni=+d.i,old=ni>=0?S.d.info[ni]:null;var n={id:old?old.id:uid('n'),text:tx_,photos:F.photos.slice()};if(old)S.d.info[ni]=n;else S.d.info.push(n);closeSheet();S.screen='trip';render(true);break}
    case 'ndel':S.d.info.splice(+d.i,1);closeSheet();render(true);break;
    case 'ssave':{if(negIn()){toast(NEG);break}var sm=numIn(val('sum'));if(!sm){$('#f-sum').focus();toast('Впиши сумму');break}var on=$('#spc .on'),cat=cats()[on?+on.dataset.spc:6].cat,s=F.edit||{id:uid('x')};s.amount=sm;s.title=val('st');s.cat=cat;s.date=val('sd')||todayISO();if(!F.edit)S.d.spends.push(s);closeSheet();render(true);toast((F.edit?'Сохранено: ':'Записано: ')+money(sm));break}
    case 'sdel':{var si=S.d.spends.indexOf(F.edit);if(si>=0)S.d.spends.splice(si,1);closeSheet();render(true);toast('Трата удалена');break}
@@ -805,8 +1012,10 @@ document.addEventListener('click',function(ev){var el=ev.target.closest('[data-a
    case 'presave':copyAction('save',true);break;
    case 'open':if(S.mode==='example')endExample();$('#fOpen').value='';$('#fOpen').click();break;
    case 'doopen':closeSheet();applyOpen();break;
-   case 'new':{if(S.mode==='example')endExample();if(isEmpty()){closeSheet();toast('Путешествие и так пустое');break}prepCopy();sheet(sh('Новое <i>путешествие</i>','')+'<p class="kick">Сначала сохранить копию текущего?</p><div class="acts"><button class="btn" data-act="presave">Сохранить копию</button><button class="btn main" data-act="donew">Начать новое</button></div><button class="lnk c" data-act="close">Отмена</button>');break}
-   case 'donew':newTrip();break;
+   case 'trips':if(S.mode==='example')endExample();go('trips');break;
+   case 'newtrip':newTrip();break;
+   case 'tdel':delTripAsk();break;
+   case 'tdelok':delTrip();break;
   }});
 document.addEventListener('input',function(ev){var t=ev.target;
   if(t.id==='f-q'&&F&&(F.k==='place'||F.k==='stay'||F.k==='ev')){var q=t.value,P=q&&looksLink(q)?parseInput(q):null;F.parsed=P;$('#got').textContent=P?gotLine(P):'';
@@ -815,7 +1024,7 @@ document.addEventListener('input',function(ev){var t=ev.target;
   if(t.classList&&t.classList.contains('lu')){var lb=t.parentNode.querySelector('.ll');if(lb.dataset.auto==='1')lb.value=t.value.trim()?labelFor(normUrl(t.value)):''}
   if(t.classList&&t.classList.contains('ll'))t.dataset.auto=t.value.trim()?'0':'1'});
 document.addEventListener('change',function(ev){var t=ev.target;
-  if(t.id==='fPhoto'&&t.files[0]&&photoFor){var p=photoFor;photoFor=null;shrink(t.files[0],1000).then(function(b){return addBlob(b,S.mode==='example'?uid('ex'):null)}).then(function(id){if(p.cover)S.d.trip.cover=id;else{var f=find(p.id);if(f)f.it.photo=id}closeSheet();render(true)},function(){toast('Не получилось открыть это фото')})}
+  if(t.id==='fPhoto'&&t.files[0]&&photoFor){var p=photoFor;photoFor=null;shrink(t.files[0],1000).then(function(b){return addBlob(b,S.mode==='example'?uid('ex'):null)}).then(function(id){if(p.cover)S.d.trip.cover=id;else{var f=find(p.id);if(f){f.it.photo=id;delete f.it.photoCredit}}closeSheet();render(true)},function(){toast('Не получилось открыть это фото')})}
   if(t.id==='fNote'&&t.files.length&&F&&F.k==='note'){var fs=[].slice.call(t.files);toast('Добавляю фото…');fs.reduce(function(pr,file){return pr.then(function(){return shrink(file,1600).then(function(b){return addBlob(b,S.mode==='example'?uid('ex'):null)}).then(function(id){F.photos.push(id);refreshNoteThumbs()},function(){toast('Одно фото не открылось')})})},Promise.resolve()).then(function(){toast('Фото добавлены')})}
   if(t.id==='fOpen'&&t.files[0]){var r=new FileReader();r.onload=function(){readCopy(r.result)};r.onerror=function(){toast('Не получилось прочитать файл')};r.readAsText(t.files[0])}});
 window.addEventListener('keydown',function(e){if(e.key==='Escape'){if(V)closeViewer();else closeSheet()}else if(V&&e.key==='ArrowRight')viewStep(1);else if(V&&e.key==='ArrowLeft')viewStep(-1)});
@@ -824,18 +1033,22 @@ window.addEventListener('pagehide',function(){saveNow()});
 window.addEventListener('online',function(){if(!$('#sheetWrap').classList.contains('open'))render(true)});
 
 /* ---------- старт ---------- */
-function start(warn){var tk=(location.hash||'').replace('#','');if(VIEWS[tk])S.screen=tk;if(S.screen==='days')S.day=pickDay();render();
+function start(warn){var tk=(location.hash||'').replace('#','');if(tk==='days')tk='trip';if(VIEWS[tk])S.screen=tk;if(S.screen==='trip')S.day=pickDay();render();
   if(warn)toast('Фото не сохранятся в этом браузере',5000);
   if(S.mode==='mine'&&needGuide())guide();
   if(navigator.storage&&navigator.storage.persist&&!ui('persist')){ui('persist',1);navigator.storage.persist().catch(function(){})}
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(!$('#sheetWrap').classList.contains('open'))render(true)})}
 // Сохранять разрешено только после успешного чтения базы (LOADED). Сбой чтения — NOSAVE: пустое поверх сохранённого не пишем.
-function boot(st){var raw=st?JSON.stringify(st):'';S.d=st?migrate(JSON.parse(raw)):emptyData();lastJSON=raw;LOADED=true;start(LSMODE);if(JSON.stringify(S.d)!==raw)schedSave();gc()}
-function bootFail(){LOADED=false;S.d=emptyData();nosave();try{start(LSMODE)}catch(e){}toast(READ_FAIL,8000)}
-openDB().then(function(db){DB=db;return Promise.all([tx('state','readonly',function(st){return st.get('main')}),allFiles()]).then(function(r){
-    Object.keys(r[1]).forEach(function(k){BLOBS[k]=r[1][k];URLS[k]=URL.createObjectURL(r[1][k])});return r[0]})},
-  function(){LSMODE=true;var j=localStorage.getItem(LSK);return j?JSON.parse(j):null})
- .then(function(st){try{boot(st)}catch(e){bootFail()}},bootFail);
+// r.trips — все поездки (новая схема); r.main — одна поездка прежних версий: становится первой поездкой, сама запись не трогается.
+function boot(r){var raw='';if(r.trips){raw=JSON.stringify(r.trips);S.all=migrateAll(JSON.parse(raw))}
+  else if(r.main){var e=newEntry(migrate(JSON.parse(JSON.stringify(r.main))));S.all={v:3,cur:e.id,list:[e]}}
+  else S.all=freshAll();
+  openTrip(S.all.cur);lastJSON=raw;LOADED=true;start(LSMODE);if(JSON.stringify(S.all)!==raw)schedSave();gc()}
+function bootFail(){LOADED=false;S.all=freshAll();openTrip(S.all.cur);nosave();try{start(LSMODE)}catch(e){}toast(READ_FAIL,8000)}
+openDB().then(function(db){DB=db;return Promise.all([tx('state','readonly',function(st){return st.get(SKEY)}),tx('state','readonly',function(st){return st.get('main')}),allFiles()]).then(function(r){
+    Object.keys(r[2]).forEach(function(k){BLOBS[k]=r[2][k];URLS[k]=URL.createObjectURL(r[2][k])});return {trips:r[0],main:r[1]}})},
+  function(){LSMODE=true;var j3=localStorage.getItem(LSK3),j=localStorage.getItem(LSK);return {trips:j3?JSON.parse(j3):null,main:j?JSON.parse(j):null}})
+ .then(function(r){try{boot(r)}catch(e){bootFail()}},bootFail);
 
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(function(){})})}
 })();
