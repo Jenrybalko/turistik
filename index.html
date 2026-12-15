@@ -614,8 +614,8 @@ function vList(foodTab){var all=items(),t=S.d.trip,list=all.filter(function(f){r
   var h='<header class="hdr"><p class="kick">'+esc(t.city||'Поездка')+(n?' · '+n+NB+plural(n,'место','места','мест'):'')+'</p><h1>'+(foodTab?'Где <i>поесть</i>':'Мои <i>места</i>')+'</h1></header>';
   if(!n)return h+'<p class="quiet" style="margin-top:18px">'+(foodTab?'Здесь будут рестораны и кафе, куда хочется. Нажми +, чтобы добавить первое.':'Здесь будет всё, что хочется посмотреть: музеи, улицы, виды. Нажми +, чтобы добавить первое.')+'</p>';
   var ord=function(f){return f.it.status==='must'?0:f.it.status==='visited'?2:1};
-  list=list.slice().sort(function(a,b){return ord(a)-ord(b)});
-  return h+'<div style="margin-top:8px">'+list.map(function(f){var x=f.it;return '<article class="pc"><button class="open" data-item="'+esc(x.id)+'">'+ph(x,f.k)+'<div class="cat">'+esc(x.cat||'')+laterTag(x)+'</div><div class="t">'+esc(x.name)+'</div></button><div class="ln"><span class="s">'+esc(subLine(f))+'</span>'+markBtn(x)+'</div></article>'}).join('')+'</div>'}
+  if(!foodTab)list=list.slice().sort(function(a,b){return ord(a)-ord(b)});
+  return h+'<div style="margin-top:8px">'+list.map(function(f){var x=f.it;return '<article class="pc"><button class="open" data-item="'+esc(x.id)+'">'+ph(x,f.k)+'<div class="cat">'+esc(x.cat||'')+laterTag(x)+'</div><div class="t">'+esc(x.name)+'</div></button><div class="ln"><span class="s">'+esc(subLine(f))+'</span>'+(foodTab?'':markBtn(x))+'</div></article>'}).join('')+'</div>'}
 function vPlaces(){return vList(false)}
 function vFood(){return vList(true)}
 function subLine(f){var x=f.it,p=[];if(f.k==='rest'){if(x.cuisine)p.push(x.cuisine);if(x.check)p.push('чек ≈ '+money(x.check))}else{if(x.hours)p.push(x.hours);if(x.price!=null&&x.price!=='')p.push(+x.price?money(+x.price):'бесплатно')}return p.join(' · ')}
@@ -681,7 +681,7 @@ function stayCard(id){var s=find(id).it,n=nights(s.from,s.to),pr=+s.price||0;
 
 function itemCard(id){var f=find(id),x=f.it,pl=planned(x.id);
   sheet(sph(x,f.k)+credLine(x)+wikiLink(x,f)+
-   sh(esc(x.name),'')+'<div class="ln" style="display:flex;justify-content:space-between;align-items:center"><span class="kick">'+esc(x.cat||'')+(f.k==='rest'&&x.cuisine?' · '+esc(x.cuisine):'')+laterTag(x)+'</span>'+markBtn(x)+'</div>'+
+   sh(esc(x.name),'')+'<div class="ln" style="display:flex;justify-content:space-between;align-items:center"><span class="kick">'+esc(x.cat||'')+(f.k==='rest'&&x.cuisine?' · '+esc(x.cuisine):'')+laterTag(x)+'</span>'+(isFood(f)?'':markBtn(x))+'</div>'+
    '<div class="dl">'+dlRow('Адрес',esc(x.address))+dlRow('Часы',esc(x.hours))+dlRow(f.k==='rest'?'Средний чек':'Билет',f.k==='rest'?(x.check?money(x.check):''):(x.price!=null&&x.price!==''?(+x.price?money(+x.price):'бесплатно'):''))+dlRow((x.links||[]).length>1?'Ссылки':'Ссылка',linksHtml(x.links))+'</div>'+
    (x.notes?'<p class="nt">'+esc(x.notes)+'</p>':'')+
    (pl?'<p class="dist">В программе: '+dmon(pl)+'</p>':'')+
