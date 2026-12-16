@@ -950,6 +950,7 @@ async function sendLink(copy){
 var incomingTrip=null;
 async function receiveTrip(){
  if(!location.hash.startsWith('#copy=')||!LOADED)return;
+ welcome();
  var code=location.hash.slice(6);incomingTrip=null;
  try{
   if(!/^[A-Za-z0-9_-]{1,1800}$/.test(code))throw 0;
@@ -986,6 +987,7 @@ function importHelp(){
 }
 function importRoute(){
  if(location.hash!=='#import'||!LOADED)return;
+ welcome();
  history.replaceState(null,'',location.pathname+location.search);
  importHelp()
 }
@@ -1187,8 +1189,7 @@ window.addEventListener('online',function(){if(!$('#sheetWrap').classList.contai
 
 /* ---------- старт ---------- */
 function welcome(){
- if(ui('welcome7')||S.screen!=='trip'||document.getElementById('welcome'))return;
- ui('welcome7',1);
+ if(document.getElementById('welcome'))return;
  var msg='Привет! Я твой личный ассистент в поездках!',w=document.createElement('button');
  w.id='welcome';w.setAttribute('aria-label','Туристик. '+msg+' Перейти к поездке');
  w.innerHTML='<svg class="country" viewBox="0 0 220 86" aria-hidden="true"><defs><clipPath id="sky"><rect width="220" height="62"/></clipPath><linearGradient id="warm" x2="0" y2="1"><stop stop-color="#f0ad68"/><stop offset="1" stop-color="#c3653d"/></linearGradient></defs><g clip-path="url(#sky)"><circle cx="110" cy="56" r="44" fill="url(#warm)"/></g><path d="M5 62H215M79 69H141M96 76H124" stroke="#bc754d" stroke-width="1.25" stroke-linecap="round"/></svg><i>Туристик</i><div class="greet"><strong><span style="animation-delay:0ms">П</span><span style="animation-delay:50ms">р</span><span style="animation-delay:100ms">и</span><span style="animation-delay:150ms">в</span><span style="animation-delay:200ms">е</span><span style="animation-delay:250ms">т</span><span style="animation-delay:300ms">!</span></strong><span style="animation-delay:440ms">Я</span><span style="animation-delay:467ms"> </span><span style="animation-delay:494ms">т</span><span style="animation-delay:521ms">в</span><span style="animation-delay:548ms">о</span><span style="animation-delay:575ms">й</span><span style="animation-delay:602ms"> </span><span style="animation-delay:629ms">л</span><span style="animation-delay:656ms">и</span><span style="animation-delay:683ms">ч</span><span style="animation-delay:710ms">н</span><span style="animation-delay:737ms">ы</span><span style="animation-delay:764ms">й</span><br><span style="animation-delay:810ms">а</span><span style="animation-delay:837ms">с</span><span style="animation-delay:864ms">с</span><span style="animation-delay:891ms">и</span><span style="animation-delay:918ms">с</span><span style="animation-delay:945ms">т</span><span style="animation-delay:972ms">е</span><span style="animation-delay:999ms">н</span><span style="animation-delay:1026ms">т</span><span style="animation-delay:1053ms"> </span><span style="animation-delay:1080ms">в</span><span style="animation-delay:1107ms"> </span><span style="animation-delay:1134ms">п</span><span style="animation-delay:1161ms">о</span><span style="animation-delay:1188ms">е</span><span style="animation-delay:1215ms">з</span><span style="animation-delay:1242ms">д</span><span style="animation-delay:1269ms">к</span><span style="animation-delay:1296ms">а</span><span style="animation-delay:1323ms">х</span><span style="animation-delay:1350ms">!</span></div><small>Перейти к поездке　→</small>';
@@ -1196,7 +1197,7 @@ function welcome(){
  function done(){clearTimeout(timer);w.style.opacity='0';w.style.pointerEvents='none';setTimeout(function(){w.remove()},440)}
  var timer=setTimeout(done,4800);w.onclick=done;w.onkeydown=function(e){if(e.key==='Escape')done()};
 }
-function start(warn){var tk=(location.hash||'').replace('#','');if(tk==='days')tk='trip';if(VIEWS[tk])S.screen=tk;if(S.screen==='trip')S.day=pickDay();render();if(!warn)welcome();if(LOADED){importRoute();receiveTrip()}
+function start(warn){var tk=(location.hash||'').replace('#','');if(tk==='days')tk='trip';if(VIEWS[tk])S.screen=tk;if(S.screen==='trip')S.day=pickDay();render();if(LOADED){welcome();importRoute();receiveTrip()}
   if(warn)toast('Фото не сохранятся в этом браузере',5000);
 
   if(navigator.storage&&navigator.storage.persist&&!ui('persist')){ui('persist',1);navigator.storage.persist().catch(function(){})}
