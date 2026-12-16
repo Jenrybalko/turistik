@@ -125,9 +125,6 @@ h2.sec{font-family:var(--serif);font-weight:300;font-size:30px;line-height:1.15}
 .pc .t{font-family:var(--serif);font-weight:300;font-size:28px;line-height:1.12}
 .pc .ln{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .pc .s{color:var(--mute);font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mark{flex:none;min-height:44px;padding:0 0 0 8px;font-size:16px;color:var(--mute);white-space:nowrap;text-decoration:underline dotted;text-underline-offset:5px}
-.mark.must{color:var(--terra)}
-.mark.visited{color:var(--olive)}
 
 /* деньги */
 .money{display:block;width:100%;padding-top:6px}
@@ -418,7 +415,6 @@ var NB=' ';
 var FOOD_CATS=['Завтраки','Кофейни','Обеды','Ужины','Местная кухня','Особенные места'];
 var SEE_CATS=['Достопримечательности','Музеи','Необычные места','Природные локации','Парки','Экскурсии','Магазины','Развлечения'];
 var MARK={must:'обязательно',extra:'если успею',visited:'были'};
-var NEXT={must:'extra',extra:'visited',visited:'must'};
 var BCATS=['Проживание','Транспорт','Питание','Экскурсии','Развлечения','Покупки','Прочее'];
 var BCOL=['#232320','#b5603f','#6b7254','#a3a88a','#ddd0b8','#8c6f58','#c9a48c'];
 var STAY_CAT='Проживание';
@@ -608,14 +604,15 @@ function pickDay(){var days=getDays(),t=S.d.trip,td=todayISO();
 function nightAt(date){var a=S.d.stays.filter(function(s){return s.from&&s.to&&s.from<=date&&date<s.to});a.sort(function(x,y){return (y.paid?1:0)-(x.paid?1:0)||((x.from||'')<(y.from||'')?-1:1)});return a[0]||null}
 function exampleCost(e){if(!e.expense)return '';var id=e.expense,s=S.d.spends.find(function(x){return x.id===id});var str=id==='hotel'?money(hotelPaid())+' за всё проживание':id==='included'?'Входит в проживание':id==='free'?'Без трат':s?money(s.amount):'';return str?'<div class="s">'+str+'</div>':''}
 function dayBlock(){var days=getDays();
-  if(!days.length)return '';
+  var heading='<div class="srow"><h2 class="sec">Расписание <i>дня</i></h2></div>',plus='<button class="lnk" style="min-height:44px" data-add="ev">＋ Добавить в расписание</button>';
+  if(!days.length)return heading+plus;
   if(S.day>=days.length)S.day=0;var day=days[S.day],ns=nightAt(day.date);
-  var h='<div class="chips">'+days.map(function(x,i){return '<button class="chip'+(i===S.day?' on':'')+'" data-day="'+i+'"><span>'+WD[pISO(x.date).getUTCDay()]+'</span><b>'+pISO(x.date).getUTCDate()+'</b></button>'}).join('')+'</div>';
+  var h=heading+'<div class="chips">'+days.map(function(x,i){return '<button class="chip'+(i===S.day?' on':'')+'" data-day="'+i+'"><span>'+WD[pISO(x.date).getUTCDay()]+'</span><b>'+pISO(x.date).getUTCDate()+'</b></button>'}).join('')+'</div>';
 
   if(ns)h+='<button class="night" data-stay="'+esc(ns.id)+'"><span>Ночуем:</span><b>'+esc(ns.name)+'</b></button>';
-  if(!day.events.length)return h+'<button class="lnk" data-act="choose">＋ Добавить в план</button>';
+  if(!day.events.length)return h+plus;
   return h+'<div>'+day.events.map(function(e,i){var f=e.ref?find(e.ref):null,it=f&&f.it;var sub=e.notes||(it&&it.address)||e.address||'';
-    return '<button class="ev" data-ev="'+i+'"><span class="tm'+(f&&f.k==='stay'?' hot':'')+'">'+esc(e.time||'—')+'</span><span><div class="t">'+esc(e.title)+'</div>'+(sub?'<div class="s">'+esc(sub)+'</div>':'')+exampleCost(e)+'</span>'+(f&&f.k!=='stay'?ph(it,f.k):'<span></span>')+'</button>'}).join('')+'</div>'}
+    return '<button class="ev" data-ev="'+i+'"><span class="tm'+(f&&f.k==='stay'?' hot':'')+'">'+esc(e.time||'—')+'</span><span><div class="t">'+esc(e.title)+'</div>'+(sub?'<div class="s">'+esc(sub)+'</div>':'')+exampleCost(e)+'</span>'+(f&&f.k!=='stay'?ph(it,f.k):'<span></span>')+'</button>'}).join('')+'</div>'+plus}
 
 /* ---------- Мои поездки ---------- */
 function spentOf(d){return withD(d,spent)}
@@ -635,13 +632,10 @@ function vTrips(){var td=todayISO(),ahead=[],past=[];S.all.list.forEach(function
 function vList(foodTab){var all=items(),t=S.d.trip,list=all.filter(function(f){return isFood(f)===foodTab}),n=list.length;
   var h='<header class="hdr"><p class="kick">'+esc(t.city||'Поездка')+(n?' · '+n+NB+plural(n,'место','места','мест'):'')+'</p><h1>'+(foodTab?'Где <i>поесть</i>':'Мои <i>места</i>')+'</h1></header>';
   if(!n)return h+'<p class="quiet" style="margin-top:18px">'+(foodTab?'Здесь будут рестораны и кафе, куда хочется. Нажми +, чтобы добавить первое.':'Здесь будет всё, что хочется посмотреть: музеи, улицы, виды. Нажми +, чтобы добавить первое.')+'</p>';
-  var ord=function(f){return f.it.status==='must'?0:f.it.status==='visited'?2:1};
-  if(!foodTab)list=list.slice().sort(function(a,b){return ord(a)-ord(b)});
-  return h+'<div style="margin-top:8px">'+list.map(function(f){var x=f.it,compact=!purl(x.photo);return '<article class="pc'+(compact?' compact':'')+'">'+(compact&&canEdit()?'<button class="addpic" data-act="photo" data-id="'+esc(x.id)+'" aria-label="Добавить фото"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button>':'')+'<button class="open" data-item="'+esc(x.id)+'">'+(compact?'':ph(x,f.k))+'<div class="cat">'+esc(x.cat||'')+laterTag(x)+'</div><div class="t">'+esc(x.name)+'</div></button><div class="ln"><span class="s">'+esc(subLine(f))+'</span>'+(foodTab?'':markBtn(x))+'</div></article>'}).join('')+'</div>'}
+  return h+'<div style="margin-top:8px">'+list.map(function(f){var x=f.it,compact=!purl(x.photo);return '<article class="pc'+(compact?' compact':'')+'">'+(compact&&canEdit()?'<button class="addpic" data-act="photo" data-id="'+esc(x.id)+'" aria-label="Добавить фото"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button>':'')+'<button class="open" data-item="'+esc(x.id)+'">'+(compact?'':ph(x,f.k))+'<div class="cat">'+esc(x.cat||'')+laterTag(x)+'</div><div class="t">'+esc(x.name)+'</div></button><div class="ln"><span class="s">'+esc(subLine(f))+'</span></div></article>'}).join('')+'</div>'}
 function vPlaces(){return vList(false)}
 function vFood(){return vList(true)}
 function subLine(f){var x=f.it,p=[];if(f.k==='rest'){if(x.cuisine)p.push(x.cuisine);if(x.check)p.push('чек ≈ '+money(x.check))}else{if(x.hours)p.push(x.hours);if(x.price!=null&&x.price!=='')p.push(+x.price?money(+x.price):'бесплатно')}return p.join(' · ')}
-function markBtn(x){var s=MARK.hasOwnProperty(x.status)?x.status:'extra';return '<button class="mark '+s+'" data-mark="'+esc(x.id)+'" aria-label="Отметка, нажми чтобы сменить">'+MARK[s]+'</button>'}
 
 /* ---------- Бюджет ---------- */
 function spendRows(){var r=S.d.spends.map(function(s,i){return {date:s.date||'',i:i,html:'<button class="sp" data-sp="'+esc(s.id)+'"><span class="l1"><span>'+esc(s.title||s.cat)+'</span><span>'+money(+s.amount||0)+'</span></span><span class="l2">'+esc(s.cat)+(s.date?' · '+dmon(s.date):'')+'</span></button>'}});
@@ -663,7 +657,7 @@ var TABS=[['trip','Поездка'],['places','Места'],['food','Еда'],['
 var VIEWS={trip:vTrip,places:vPlaces,food:vFood,money:vMoney,trips:vTrips};
 function render(keep){var y=window.scrollY,h;try{h=VIEWS[S.screen]()}catch(e){h='<header class="hdr"><p class="kick">Туристик</p><h1>Что-то <i>не открылось</i></h1></header><p class="quiet" style="margin-top:18px">Часть данных этой поездки повреждена. Сохрани копию или открой другую.</p><div class="acts"><button class="btn" data-act="menu">Открыть меню ⋯</button></div>'}$('#app').innerHTML=h;
   $('#tabs').innerHTML=TABS.map(function(t){var on=t[0]===S.screen;return '<button data-go="'+t[0]+'" class="'+(on?'on':'')+'"'+(on?' aria-current="page"':'')+'>'+t[1]+'</button>'}).join('');
-  $('#fab').style.display=['money','trips'].includes(S.screen)?'none':'';$('#tabs').style.paddingRight=$('#fab').style.display==='none'?'0':'58px';
+  $('#fab').style.display=['money','trips','trip'].includes(S.screen)?'none':'';$('#tabs').style.paddingRight=$('#fab').style.display==='none'?'0':'58px';
   var nb=$('#nsbar');if(nb)nb.hidden=!NOSAVE;var ex=$('#exbar');ex.hidden=S.mode!=='example';ex.style.display=S.mode==='example'?'flex':'';
   if(keep)window.scrollTo(0,y);schedSave()}
 function go(s){if(s==='days')s='trip';S.screen=s;if(s==='trip')S.day=pickDay();closeSheet();render();window.scrollTo(0,0);try{history.replaceState(null,'','#'+s)}catch(e){}}
@@ -703,7 +697,7 @@ function stayCard(id){var s=find(id).it,n=nights(s.from,s.to),pr=+s.price||0;
 
 function itemCard(id){var f=find(id),x=f.it,pl=planned(x.id);
   sheet(sph(x,f.k)+credLine(x)+wikiLink(x,f)+
-   sh(esc(x.name),'')+'<div class="ln" style="display:flex;justify-content:space-between;align-items:center"><span class="kick">'+esc(x.cat||'')+(f.k==='rest'&&x.cuisine?' · '+esc(x.cuisine):'')+laterTag(x)+'</span>'+(isFood(f)?'':markBtn(x))+'</div>'+
+   sh(esc(x.name),'')+'<div class="ln" style="display:flex;justify-content:space-between;align-items:center"><span class="kick">'+esc(x.cat||'')+(f.k==='rest'&&x.cuisine?' · '+esc(x.cuisine):'')+laterTag(x)+'</span></div>'+
    '<div class="dl">'+dlRow('Адрес',esc(x.address))+dlRow('Часы',esc(x.hours))+dlRow(f.k==='rest'?'Средний чек':'Билет',f.k==='rest'?(x.check?money(x.check):''):(x.price!=null&&x.price!==''?(+x.price?money(+x.price):'бесплатно'):''))+dlRow((x.links||[]).length>1?'Ссылки':'Ссылка',linksHtml(x.links))+'</div>'+
    (x.notes?'<p class="nt">'+esc(x.notes)+'</p>':'')+
    (pl?'<p class="dist">В программе: '+dmon(pl)+'</p>':'')+
@@ -751,7 +745,7 @@ function wikiPick(i){var w=WK,o=w&&w.list[i];if(!o)return;toast('Загружа�
   fetch(o.th,{signal:ac?ac.signal:undefined,referrerPolicy:'no-referrer',credentials:'omit'}).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){clearTimeout(tm);return b},function(e){clearTimeout(tm);throw e}).then(function(b){return shrink(b,1000)}).then(function(b){return addBlob(b)}).then(function(pid){
     var f=find(w.id);if(!f)return;f.it.photo=pid;f.it.photoCredit=tCred({author:o.author,license:o.license,url:o.url});WK=null;render(true);itemCard(w.id);toast('Фото добавлено')},
     function(){toast('Не получилось загрузить фото — попробуй ещё раз',5000)})}
-function chooser(){sheet(sh('Что <i>добавить?</i>','<div>'+[['places','Из моих мест'],['food','Из ресторанов'],['ev','Своё событие']].map(function(r){return '<button class="pick" data-add="'+r[0]+'"><b>'+r[1]+'</b></button>'}).join('')+'</div>'))}
+
 
 /* ---------- разбор ссылки или текста из карт ---------- */
 function hum(s){try{s=decodeURIComponent(s)}catch(e){}return s.replace(/[+_]/g,' ').replace(/\s+/g,' ').trim()}
@@ -790,15 +784,20 @@ function lrow(l){l=l||{url:'',label:''};var auto=!l.label||l.label===labelFor(l.
 function linkRows(links){links=(links||[]).length?links:[null];return '<div class="fld"><span>Ссылка</span><div id="lnks">'+links.map(lrow).join('')+'</div><button class="lnk" data-act="addlink">ещё ссылка</button></div>'}
 function readLinks(){return $$('#lnks .lrow').map(function(r){var u=normUrl(r.querySelector('.lu').value),l=r.querySelector('.ll').value.trim();return u?{url:u,label:l||labelFor(u)}:null}).filter(Boolean)}
 function paidPills(v){var k=v.paid?1:v.deposit?2:0;return '<div class="fld"><div class="pills" id="paid">'+[0,2,1].map(function(i){return '<button data-paid="'+i+'" class="'+(k===i?'on':'')+'">'+['Не оплачено','Оплачено полностью','Предоплата'][i]+'</button>'}).join('')+'</div><div id="prepay"'+(k===2?'':' hidden')+'>'+inp('deposit','Уже оплачено, '+CUR[cur()],v.deposit||'','','number')+'</div></div>'}
-var KT={place:'Новое <i>место</i>',food:'Новый <i>ресторан</i>',stay:'Новый <i>отель</i>',ev:'Своё <i>событие</i>'};
+var KT={place:'Новое <i>место</i>',food:'Новый <i>ресторан</i>',stay:'Новый <i>отель</i>',ev:'Добавить в <i>расписание</i>'};
 function addForm(k,edit,origK,foodNew){F={k:k,edit:edit||null,day:S.day,parsed:null,origK:origK,food:!!foodNew};var v=edit||{};
   var q=edit?v.later?'':(v.name||v.title):'';
-  var body=ta('q',edit?'Название':'Название или ссылка',q,k==='ev'?'Например, Кофе с видом':'Например, Café Miradouro — или вставь ссылку, текст из карт',edit?56:96)+'<p class="got" id="got"></p>'+
+  var body=ta('q',edit||k==='ev'?'Название':'Название или ссылка',q,k==='ev'?'Например, заселение в отель':'Например, Café Miradouro — или вставь ссылку, текст из карт',edit||k==='ev'?56:96)+'<p class="got" id="got"></p>'+
     '<div id="nmW" hidden>'+inp('nm','Как назвать?','','ссылку сохраним')+'</div>';
   var det='';
   if(k==='place'){var food=edit?F.origK==='rest':F.food;det=sel('cat','Что это',['Без категории','— посмотреть —'].concat(SEE_CATS).concat(['— еда —']).concat(FOOD_CATS),v.cat||(food?'Без категории':'Достопримечательности'))+inp('address','Адрес',v.address)+'<div class="two">'+inp('hours','Часы',v.hours,'10:00–18:00')+inp('price',(food?'Чек':'Билет')+', '+CUR[cur()],food?v.check:v.price,'','number')+'</div>'+linkRows(v.links)+ta('notes','Заметка',v.notes)+inp('coords','Точка на карте',v.lat!=null?v.lat+', '+v.lng:'','38.7118, -9.1306')}
   else if(k==='stay')det=inp('address','Адрес',v.address)+'<div class="two">'+inp('from','Заезд',v.from,'','date')+inp('to','Выезд',v.to,'','date')+'</div><div class="two">'+inp('checkin','Заезд с',v.checkin,'14:00')+inp('checkout','Выезд до',v.checkout,'11:00')+'</div><div class="two">'+inp('phone','Телефон',v.phone)+inp('price','За весь срок, '+CUR[cur()],v.price,'','number')+'</div>'+paidPills(v)+linkRows(v.links)+ta('notes','Заметка',v.notes)+inp('coords','Точка на карте',v.lat!=null?v.lat+', '+v.lng:'','38.7110, -9.1295');
-  else det=dayChips(F.day)+'<div class="two">'+inp('time','Время',v.time,'13:30')+inp('price','Стоит, '+CUR[cur()],v.price||'','','number')+'</div>'+inp('address','Адрес',v.address)+ta('notes','Заметка',v.notes);
+  else {
+    var tm=v.time||'',timeType=!tm||/^([01]\d|2[0-3]):[0-5]\d$/.test(tm)?'time':'text';
+    body=dayChips(F.day)+inp('time','Время',tm,'14:00',timeType)+body;
+    if(!edit)body+='<div class="pills"><button data-add="places">Из моих мест</button><button data-add="food">Из ресторанов</button></div>';
+    det=inp('price','Стоит, '+CUR[cur()],v.price||'','','number')+inp('address','Адрес',v.address)+ta('notes','Заметка',v.notes);
+  }
   sheet(sh(edit?'Изменить':KT[k==='place'&&F.food?'food':k],'')+body+moreLink(!!edit||k==="stay",det)+'<div class="save"><button class="btn main" data-act="fsave">Сохранить</button></div>'+(edit?'<button class="lnk c" data-act="fdel">Удалить</button>':''));
   if(edit&&v.later){$('#f-q').placeholder='Впиши название';}}
 function val(id){var e=$('#f-'+id);return e?e.value.trim():''}
@@ -810,7 +809,7 @@ function fsave(){var mode=$('#paid .on'),dep=mode&&mode.dataset.paid==='2'?numIn
   var c=coords(val('coords'))||(P.lat!=null?{lat:P.lat,lng:P.lng}:null);
   if(k==='ev'){var days=getDays();if(!days.length){toast('Сначала выбери даты поездки');return}var e=F.edit||{type:'own'};var from=F.edit?days[S.day]:null;
     e.title=name;e.time=val('time');e.price=numIn(val('price'));e.address=val('address')||P.address||e.address||'';e.notes=val('notes');if(P.links.length)e.links=mergeLinks(e.links||[],P.links);
-    if(from){var ei=from.events.indexOf(e);if(ei>=0)from.events.splice(ei,1)}var to=days[F.day];to.events.push(e);sortEv(to);S.day=F.day;dayMem(S.day);closeSheet();S.screen='trip';render();toast(F.edit?'Сохранено':'Добавлено: '+dmon(to.date));return}
+    if(from){var ei=from.events.indexOf(e);if(ei>=0)from.events.splice(ei,1)}var to=days[F.day];to.events.push(e);sortEv(to);S.day=F.day;dayMem(S.day);closeSheet();S.screen='trip';render(true);toast(F.edit?'Сохранено':'Добавлено: '+dmon(to.date));return}
   var o=F.edit||{id:uid(k[0])};o.name=name;if(later)o.later=true;else delete o.later;
   o.address=val('address')||P.address||o.address||'';o.notes=val('notes');o.links=mergeLinks(readLinks(),P.links);delete o.link;delete o.menu;if(c){o.lat=c.lat;o.lng=c.lng}
   if(k==='stay'){o.from=val('from');o.to=val('to');o.checkin=val('checkin');o.checkout=val('checkout');o.phone=val('phone')||P.phone||'';o.price=numIn(val('price'));var pp=$('#paid .on');o.deposit=dep;o.paid=!!(pp&&pp.dataset.paid==='1');if(!F.edit)S.d.stays.push(o);closeSheet();S.screen='trip'}
@@ -843,9 +842,9 @@ function convForm(nc){var oc=cur();F={k:'conv',oc:oc,nc:nc};
 function convertAll(f){var d=S.d,r=function(v){return Math.round((+v||0)*f*100)/100};d.trip.budgetTotal=r(d.trip.budgetTotal);d.budget.forEach(function(b){b.plan=r(b.plan)});d.spends.forEach(function(s){s.amount=r(s.amount)});
   d.stays.forEach(function(s){s.deposit=r(s.deposit);if(s.price!=null&&s.price!=='')s.price=r(s.price)});d.restaurants.forEach(function(x){if(x.check)x.check=r(x.check)});d.places.forEach(function(x){if(x.price)x.price=r(x.price)});d.days.forEach(function(x){x.events.forEach(function(e){if(e.price)e.price=r(e.price)})})}
 function setCur(nc){var t=S.d.trip;t.rates=t.rates||{};if(t.currency!=='RUB'&&t.rate)t.rates[t.currency]=t.rate;t.currency=nc;t.rate=nc==='RUB'?1:(t.rates[nc]||rateOf(nc))}
-function toDayForm(id){var it=find(id).it,days=getDays();F={k:'todo',id:id,day:S.day<days.length?S.day:0};
+function toDayForm(id,slot){var it=find(id).it,days=getDays();F={k:'todo',id:id,day:slot?slot.day:S.day<days.length?S.day:0};
   if(!days.length){tripForm('item:'+id);return}
-  sheet(sh('В программу <i>дня</i>','')+'<p class="kick">'+esc(it.name)+'</p>'+dayChips(F.day)+inp('time','Во сколько',({Завтраки:'09:00',Кофейни:'10:30',Обеды:'13:30',Ужины:'20:00'})[it.cat]||'12:00','','')+'<div class="save"><button class="btn main" data-act="tdsave">Добавить</button></div>')}
+  sheet(sh('В программу <i>дня</i>','')+'<p class="kick">'+esc(it.name)+'</p>'+dayChips(F.day)+inp('time','Во сколько',slot&&slot.time||({Завтраки:'09:00',Кофейни:'10:30',Обеды:'13:30',Ужины:'20:00'})[it.cat]||'12:00','','time')+'<div class="save"><button class="btn main" data-act="tdsave">Добавить</button></div>')}
 
 /* «В план — из собранного»: сначала Места, потом Еда; нажатие — день и время, без повторного ввода */
 function thumbRo(it,k){return purl(it.photo)?'<span class="ph"'+bg(it.photo)+'></span>':'<span class="ph em">'+ill(illKind(it,k))+'</span>'}
@@ -984,22 +983,21 @@ function endExample(){if(S.mode!=='example')return;exPhotos().forEach(function(x
 
 /* ---------- нажатия ---------- */
 
-$('#fab').addEventListener('click',function(){if(S.screen==='money')spendForm();else if(S.screen==='places'||S.screen==='food')addForm('place',null,null,S.screen==='food');else chooser()});
+$('#fab').addEventListener('click',function(){if(S.screen==='money')spendForm();else if(S.screen==='places'||S.screen==='food')addForm('place',null,null,S.screen==='food');else if(!getDays().length)tripForm('ev');else addForm('ev')});
 var DELBK=null;
 document.addEventListener('click',function(ev){var del=ev.target.closest('[data-act=fdel],[data-act=ndel],[data-act=sdel]');if(del&&!del.dataset.sure){var c=document.createElement('div');c.className='acts';c.id='delask';c.innerHTML='<p class="kick" style="text-align:center;margin-bottom:10px">Удалить?</p><button class="btn" data-act="'+del.dataset.act+'" data-sure="1"'+(del.dataset.i!=null?' data-i="'+esc(del.dataset.i)+'"':'')+'>Да, удалить</button><button class="lnk c" data-act="nodel">Не удалять</button>';DELBK=del;del.replaceWith(c);ev.stopImmediatePropagation();return}},true);
-document.addEventListener('click',function(ev){var el=ev.target.closest('[data-act],[data-go],[data-day],[data-ev],[data-stay],[data-item],[data-note],[data-trip],[data-plan],[data-mark],[data-cat],[data-add],[data-dch],[data-spc],[data-bcur],[data-sp],[data-view],[data-thx],[data-paid]');if(!el)return;var d=el.dataset;
+document.addEventListener('click',function(ev){var el=ev.target.closest('[data-act],[data-go],[data-day],[data-ev],[data-stay],[data-item],[data-note],[data-trip],[data-plan],[data-cat],[data-add],[data-dch],[data-spc],[data-bcur],[data-sp],[data-view],[data-thx],[data-paid]');if(!el)return;var d=el.dataset;
 
   if(d.go){go(d.go);return}
   if(d.day!=null){S.day=+d.day;dayMem(S.day);render(true);return}
   if(d.trip){openTrip(d.trip);go('trip');return}
-  if(d.plan){toDayForm(d.plan);return}
+  if(d.plan){toDayForm(d.plan,F&&F.k==='ev'?{day:F.day,time:$('#sheet').dataset.slotTime}:null);return}
   if(d.ev!=null){evCard(+d.ev);return}
   if(d.stay){stayCard(d.stay);return}
   if(d.item){itemCard(d.item);return}
   if(d.note!=null){noteForm(+d.note);return}
-  if(d.mark){var x=find(d.mark).it;x.status=NEXT[x.status||'extra'];$$('[data-mark]').filter(function(b){return b.dataset.mark===x.id}).forEach(function(b){b.className='mark '+x.status;b.textContent=MARK[x.status]});schedSave();return}
   if(d.cat!=null){spendForm(null,+d.cat);return}
-  if(d.add){var k=d.add;if(k==='note')noteForm(-1);else if(k==='places'||k==='food')planPick(k);else if(k==='ev'&&!getDays().length)tripForm('ev');else addForm(k);return}
+  if(d.add){var k=d.add;if(k==='note')noteForm(-1);else if(k==='places'||k==='food'){var slotTime=val('time');planPick(k);$('#sheet').dataset.slotTime=slotTime}else if(k==='ev'&&!getDays().length)tripForm('ev');else addForm(k);return}
   if(d.dch!=null){F.day=+d.dch;$$('#dch .chip').forEach(function(c){c.classList.toggle('on',c===el)});return}
   if(d.spc!=null){var details=el.closest('details');if(details){details.querySelector('summary').textContent='Категория · '+el.textContent;details.open=false}$$('#spc button').forEach(function(b){b.classList.toggle('on',b===el)});return}
   if(d.paid!=null){$$('#paid button').forEach(function(b){b.classList.toggle('on',b===el)});$("#prepay").hidden=d.paid!=="2";return}
@@ -1008,7 +1006,7 @@ document.addEventListener('click',function(ev){var el=ev.target.closest('[data-a
   if(d.thx!=null){F.photos.splice(+d.thx,1);refreshNoteThumbs();return}
   if(d.bcur){var nc=d.bcur;if(nc===cur())return;if(negIn()){toast(NEG);return}readBudgetForm();if(hasSums()){convForm(nc);return}setCur(nc);budgetForm();render(true);return}
   switch(d.act){
-   case 'choose':chooser();break;
+
    case 'close':closeSheet();break;
    case 'nodel':{var dk=$('#delask');if(dk&&DELBK)dk.replaceWith(DELBK);DELBK=null;break}
    case 'menu':menu();break;
