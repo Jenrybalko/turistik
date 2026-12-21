@@ -177,8 +177,15 @@ textarea.inp{resize:vertical;line-height:1.4}
 .pills button{min-height:44px;padding:0 14px;border:1px solid #cfc5ae;border-radius:22px;font-size:16px}
 .pills button.on{background:var(--ink);color:#f3efe6;border-color:var(--ink)}
 .save{position:sticky;bottom:-24px;background:linear-gradient(180deg,rgba(243,239,230,0),var(--bg) 26%);padding:16px 0 4px;margin-top:8px}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));z-index:70;background:var(--ink);color:#f3efe6;border-radius:3px;padding:12px 18px;max-width:92vw;display:none;font-size:16px}
+#toast{pointer-events:none;width:max-content;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));z-index:70;background:var(--ink);color:#f3efe6;border-radius:3px;padding:12px 18px;max-width:92vw;display:none;font-size:16px}
 #toast.on{display:block}
+#sheet .lnk{line-height:1.35;padding:9px 0}
+#sheet .btn{line-height:1.3;padding:10px 14px}
+#sheet .shareChoice{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+#sheet .shareChoice p{margin:0 0 10px;font-size:15px;line-height:1.45;color:var(--mute)}
+#sheet .shareChoice .lnk{margin-top:0}
+#sheet .inviteTitle{font:26px/1.2 var(--serif);overflow-wrap:anywhere;margin:14px 0}
+
 
 /* ---- рабочая версия: новые элементы в том же стиле ---- */
 #exbar{position:sticky;top:0;z-index:30;justify-content:center}
@@ -663,7 +670,7 @@ function render(keep){var y=window.scrollY,h;try{h=VIEWS[S.screen]()}catch(e){h=
 function go(s){if(s==='days')s='trip';S.screen=s;if(s==='trip')S.day=pickDay();closeSheet();render();window.scrollTo(0,0);try{history.replaceState(null,'','#'+s)}catch(e){}}
 
 /* ---------- окна ---------- */
-function sheet(html){WK=null;$('#sheet').dataset.guide='';$('#sheet').innerHTML='<div class="grab"></div>'+html;$('#sheetWrap').classList.add('open');$('#sheet').scrollTop=0}
+function sheet(html){WK=null;clearTimeout(tt);$('#toast').classList.remove('on');$('#sheet').dataset.guide='';$('#sheet').innerHTML='<div class="grab"></div>'+html;$('#sheetWrap').classList.add('open');$('#sheet').scrollTop=0}
 function closeSheet(){WK=null;$('#sheetWrap').classList.remove('open')}
 var tt;function toast(m,ms){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(function(){t.classList.remove('on')},ms||2800)}
 function sh(title,body){return '<div class="sh"><h2>'+title+'</h2><button class="x" data-act="close" aria-label="Закрыть">×</button></div>'+body}
@@ -712,7 +719,7 @@ function evCard(i){var day=getDays()[S.day],e=day.events[i],f=e.ref?find(e.ref):
 function mapPick(id){var f=find(id),it=f.it;
   sheet(sh('<i>На карте</i>','')+'<p class="kick">'+esc(it.name)+'</p><div style="margin-top:8px"><a class="pick" href="'+esc(mapsG(it))+'" target="_blank" rel="noopener"><b>Google Карты</b></a><a class="pick" href="'+esc(mapsY(it))+'" target="_blank" rel="noopener"><b>Яндекс Карты</b></a></div>'+offLine())}
 
-function menu(){sheet(sh('<i>Туристик</i>','<div>'+[['share','Поделиться путешествием','Отправить эту поездку без трат'],['open','Загрузить поездку от друга','Если тебе прислали поездку в Telegram или WhatsApp']].concat(standalone()?[]:[['guide','Как установить Туристик','Добавить на главный экран телефона']]).concat(S.mode==='example'?[['credits','Фото: Wikimedia Commons','авторы и лицензии фото примера']]:[]).map(function(r){return '<button class="pick" data-act="'+r[0]+'"><b>'+r[1]+'</b><small>'+r[2]+'</small></button>'}).join('')+'</div>'))}
+function menu(){sheet(sh('<i>Туристик</i>','<div>'+[['share','Поделиться путешествием','Ссылкой или файлом, без твоих расходов'],['open','Загрузить поездку от друга','Выбрать файл или вставить ссылку']].concat(standalone()?[]:[['guide','Как установить Туристик','Добавить на главный экран телефона']]).concat(S.mode==='example'?[['credits','Фото: Wikimedia Commons','авторы и лицензии фото примера']]:[]).map(function(r){return '<button class="pick" data-act="'+r[0]+'"><b>'+r[1]+'</b><small>'+r[2]+'</small></button>'}).join('')+'</div>'))}
 function credits(){sheet(sh('Фото <i>примера</i>','')+'<p class="kick">Wikimedia Commons, свободные лицензии. Нажми, чтобы открыть страницу файла.</p><div>'+exPhotos().map(function(x){
   return '<a class="pick cr" href="'+esc(x.url)+'" target="_blank" rel="noopener"><b>'+esc(x.title)+'</b><small>'+esc(x.author)+' — '+esc(x.license)+'</small></a>'}).join('')+'</div>'+offLine())}
 /* ---------- фото места из Wikimedia Commons ----------
@@ -960,9 +967,15 @@ async function offerTrip(){
    if(!url){url=await linkFor(compactRoute());light=!!url&&collectIds(S.d).length>0}
    if(box!==$('#makingCopy')||!$('#sheetWrap').classList.contains('open'))return;
    invitation={file:file,url:url};
-   var actions='<button class="btn main" data-act="sendtrip">'+(shareable(file)?'Поделиться файлом':'Скачать файл поездки')+'</button>';
-   if(url)actions=(navigator.share?'<button class="btn main" data-act="sendlink">'+(light?'Отправить маршрут без фото':'Поделиться ссылкой')+'</button>':'')+'<button class="lnk c" data-act="copylink">Скопировать ссылку</button><button class="lnk c" data-act="sendtrip">'+(light?'Отправить файл с фото':'Отправить файлом')+'</button>';
-   sheet(sh('Поделиться <i>поездкой</i>','')+'<p class="kick">'+esc(S.d.trip.title||'Моя поездка')+'</p><p class="nt">У получателя будет своя копия без трат и оплаты жилья. Изменения останутся у каждого свои.</p><p class="quiet">Проверь заметки и фото перед отправкой. Поездку увидит каждый, кому её перешлют.</p><p class="nt">'+(url?(light?'В ссылке уже есть расписание, отели, места и рестораны. Фотографии доступны только в файле.':'Ссылка откроет поездку в Туристике.'):'Для ссылки поездка слишком большая или браузер не поддерживает сжатие. Отправь файл как документ в Telegram или WhatsApp. ')+'</p><div style="margin-top:16px">'+actions+'</div><button class="lnk c" data-act="copyhelp">Скопировать инструкцию к файлу</button>')
+   var hasPhoto=collectIds(S.d).length>0,canSend=!!shareable(file);
+   var fileText=(canSend?'Отправить файл':'Скачать файл')+(hasPhoto?' с фото':' поездки');
+   var linkButton=navigator.share?'<button class="btn main" data-act="sendlink">Отправить ссылку'+(light?' без фото':'')+'</button><button class="lnk c" data-act="copylink">Скопировать ссылку</button>':'<button class="btn main" data-act="copylink">Скопировать ссылку'+(light?' без фото':'')+'</button>';
+   var linkBox=url?'<div class="shareChoice"><p>По ссылке друг сразу откроет маршрут'+(light?' без фотографий':'')+'.</p>'+linkButton+'</div>':'';
+   var fileBox='<div class="shareChoice"><p>'+(url?'':'Весь маршрут не помещается в ссылку. ')+(hasPhoto?'Все фото и расписание в одном файле. ':'')+'Другу нужно выбрать файл один раз в Туристике.</p><button class="btn'+(url?'':' main')+'" data-act="sendtrip">'+fileText+'</button><button class="lnk c" data-act="copyhelp">Скопировать инструкцию к файлу</button></div>';
+   sheet(sh('Поделиться <i>поездкой</i>','')+'<p class="kick">'+esc(S.d.trip.title||'Моя поездка')+'</p><p class="quiet">У друга будет своя поездка без твоих расходов. Проверь заметки'+(hasPhoto?' и фото':'')+' перед отправкой.</p>'+linkBox+fileBox)
+
+
+
  }catch(e){if(box)box.textContent='Не удалось собрать копию. Проверь, доступны ли фотографии, и попробуй ещё раз.'}
 }
 async function sendLink(copy){
@@ -991,7 +1004,12 @@ async function receiveTrip(pasted){
   var key=await receipt(code);if(typeof pasted!=='string'&&location.hash!==hash)return;if(previous(key))return;
   incomingTrip=JSON.stringify({app:'turistik',v:2,data:d,files:files});incomingKey=key;incomingURL='https://jenrybalko.github.io/turistik/'+hash;
   var title=esc(t.title||'Поездка');
-  sheet(sh('Тебе прислали <i>поездку</i>','')+'<p class="nt">'+title+'</p><p class="kick">Расписание, отели и места уже здесь. Твои изменения останутся у тебя.</p><div class="save"><button class="btn main" data-act="accepttrip">'+(standalone()?'Добавить в мои поездки':'Открыть и сохранить здесь')+'</button></div>'+(!standalone()&&platform()?'<p class="quiet">Открываешь Туристик со значка? Скопируй ссылку, открой приложение → ⋯ → «Загрузить поездку от друга» → «Вставить ссылку».</p><button class="lnk c" data-act="transferlink">Скопировать ссылку для приложения</button><button class="lnk c" data-act="inviteguide">Как установить</button>':''))
+  var mobile=!standalone()&&platform();
+  var when=t.dateFrom?'<p class="kick">'+esc(range(t.dateFrom,t.dateTo))+'</p>':'';
+  sheet(sh('Тебе прислали <i>поездку</i>','')+'<p class="inviteTitle">'+title+'</p>'+when+
+    (mobile?'<div class="shareChoice"><p>Если открываешь Туристик со значка, скопируй ссылку. В приложении нажми ⋯ → «Загрузить поездку от друга» → «Вставить ссылку».</p><button class="btn main" data-act="transferlink">Скопировать для приложения</button></div>':'')+
+    '<div class="shareChoice"><p>'+(mobile?'Можно сохранить поездку в этом браузере. На iPhone она не появится под значком автоматически.':'В «Моих поездках» останется твоя копия. Ссылку больше открывать не нужно.')+'</p><button class="btn'+(mobile?'':' main')+'" data-act="accepttrip">'+(mobile?'Сохранить в браузере':'Добавить в мои поездки')+'</button></div>'+(mobile?'<button class="lnk c" data-act="inviteguide">Как установить Туристик</button>':''))
+
  }catch(e){toast('Не удалось открыть ссылку. Попроси прислать поездку файлом.',6000)}
 }
 window.addEventListener('hashchange',receiveTrip);
@@ -1011,10 +1029,15 @@ function importHelp(){
  var saved=S.all.list.some(function(e){return !isEmpty(e.d)});
  var phone=!standalone()&&platform();
  sheet(sh('Поездка <i>от друга</i>','')+
- (saved?'<button class="lnk" data-act="trips">Уже добавляли? Открыть мои поездки</button>':'')+
- (phone?'<p class="nt">Если на телефоне есть значок Туристика, открой его и нажми ⋯ → «Загрузить поездку от друга».</p><p class="quiet">Браузер и приложение могут хранить поездки отдельно. Выбери одно место для поездки.</p><button class="lnk" data-act="guide">Как установить Туристик</button>':'')+
- '<p class="kick">Если прислали файл, сохрани его из чата. На iPhone нажми «Поделиться» → «Сохранить в Файлы». На Android ищи его в загрузках.</p>'+
- '<div class="acts"><button class="btn main" data-act="picktrip">'+(phone?'Выбрать файл в браузере':'Выбрать файл')+'</button></div><button class="lnk c" data-act="pasteinvite">Вставить ссылку</button>')
+ (phone?'<p class="nt">Есть значок Туристика на телефоне? Открой его и нажми ⋯ → «Загрузить поездку от друга».</p><button class="lnk" data-act="guide">Как установить Туристик</button>':'')+
+ '<div class="shareChoice"><p>Сохрани файл из чата на телефон. '+(platform()==='android'?'Ищи его в загрузках.':'На iPhone нажми «Поделиться» → «Сохранить в Файлы».')+'</p><button class="btn main" data-act="picktrip">'+(phone?'Выбрать файл в браузере':'Выбрать файл')+'</button></div>'+
+ '<div class="shareChoice"><p>Если прислали ссылку на маршрут, скопируй её из чата.</p><button class="btn" data-act="pasteinvite">Вставить ссылку</button></div>'+
+ (saved?'<button class="lnk c" data-act="trips">Открыть мои поездки</button>':''))
+
+
+
+
+
 
 }
 function importRoute(){
@@ -1130,7 +1153,7 @@ async function storeReceived(P,blobs){
  S.all=next;lastJSON=json;openTrip(e.id);importing=false;
  Object.keys(blobs).forEach(function(k){BLOBS[k]=blobs[k];URLS[k]=URL.createObjectURL(blobs[k])});
  go('trip');
- toast(LSMODE&&Object.keys(blobs).length?'Маршрут сохранён без фото. Оставь исходный файл у себя.':standalone()?'Поездка сохранена. Дальше открывай Туристик со значка.':'Поездка сохранена в этом браузере. Открывай её в «Моих поездках».',4800)
+ toast(LSMODE&&Object.keys(blobs).length?'Маршрут сохранён без фото. Оставь исходный файл у себя.':standalone()?'Сохранено в «Моих поездках»':'Сохранено в этом браузере → «Мои поездки»',4800)
 }
 function applyOpen(){var P=PENDING;PENDING=null;if(!P)return;remapIds(P.all?P.list.map(function(e){return e.d}):[P.d],P.files);
   var blobs={};Object.keys(P.files).forEach(function(id){try{var b=dataUrlBlob(P.files[id]);if(b)blobs[id]=b}catch(e){}});
@@ -1251,7 +1274,7 @@ document.addEventListener('click',function(ev){if(importing)return;var el=ev.tar
    case 'accepttrip':if(incomingTrip){var content=incomingTrip;incomingTrip=null;if(S.mode==='example')endExample();closeSheet();readCopy(content,incomingKey)}break;
    case 'transferlink':Promise.resolve().then(function(){return navigator.clipboard.writeText(incomingURL)}).then(function(){toast('Ссылка скопирована. Открой Туристик со значка')},function(){window.prompt('Скопируй ссылку',incomingURL)});break;
    case 'pasteinvite':sheet(sh('Ссылка на <i>поездку</i>','')+'<textarea id="pastedTrip" class="inp" placeholder="Вставь ссылку из чата"></textarea><div class="save"><button class="btn main" data-act="loadinvite">Открыть поездку</button></div>');$('#pastedTrip').focus();break;
-   case 'loadinvite':{var u=U($('#pastedTrip').value.trim());if(!u||u.origin!=='https://jenrybalko.github.io'||u.pathname!=='/turistik/'||!u.hash.startsWith('#copy=')){toast('Нужна ссылка на конкретную поездку');break}receiveTrip(u.hash);break}
+   case 'loadinvite':{var matched=$('#pastedTrip').value.match(/https:\/\/jenrybalko\.github\.io\/turistik\/#copy=[A-Za-z0-9_-]+/);var u=matched&&U(matched[0]);if(!u||u.origin!=='https://jenrybalko.github.io'||u.pathname!=='/turistik/'||!u.hash.startsWith('#copy=')){toast('Нужна ссылка на конкретную поездку');break}receiveTrip(u.hash);break}
    case 'inviteguide':guide();$('#sheet').insertAdjacentHTML('beforeend','<button class="lnk c" data-act="backinvite">К поездке</button>');break;
    case 'backinvite':receiveTrip();break;
    case 'sendready':if(READY){var r=READY;READY=null;deliver(r.f,r.kind)}break;
