@@ -874,7 +874,7 @@ function nosave(){NOSAVE=true;clearTimeout(saveT);var b=$('#nsbar');if(b)b.hidde
 var READ_FAIL='Не получилось открыть сохранённое. Ничего не удалено — закрой Туристик и открой снова';
 function saveErr(e){if(isQuota(e))warnQuota();else toast('Не получилось сохранить. Не закрывай страницу и повтори попытку.',5000)}
 function schedSave(){if(S.mode!=='mine'||NOSAVE||!LOADED)return;clearTimeout(saveT);saveT=setTimeout(saveNow,300)}
-function saveNow(strict){clearTimeout(saveT);saveT=null;if(S.mode!=='mine'||NOSAVE||!LOADED)return strict?Promise.reject(new Error('nosave')):Promise.resolve();var j=JSON.stringify(S.all);if(j===lastJSON)return Promise.resolve();
+function saveNow(strict){if(importing)return Promise.resolve();clearTimeout(saveT);saveT=null;if(S.mode!=='mine'||NOSAVE||!LOADED)return strict?Promise.reject(new Error('nosave')):Promise.resolve();var j=JSON.stringify(S.all);if(j===lastJSON)return Promise.resolve();
   if(LSMODE){try{localStorage.setItem(LSK3,j);lastJSON=j;try{localStorage.removeItem(LSK)}catch(e2){}}catch(e){saveErr(e);if(strict)return Promise.reject(e)}return Promise.resolve()}
   if(!DB)return strict?Promise.reject(new Error('nodb')):Promise.resolve();var snap=JSON.parse(j);
   return tx('state','readwrite',function(st){var q=st.put(snap,SKEY);if(!OLDGONE)st.delete('main');return q}).then(function(){OLDGONE=true;try{localStorage.removeItem(LSK)}catch(e){}}).then(function(){lastJSON=j},function(e){saveErr(e);if(strict)throw e})}
@@ -1021,6 +1021,13 @@ function importRoute(){
  if(location.hash!=='#import'||!LOADED)return;
  welcome();
  history.replaceState(null,'',location.pathname+location.search);
+ // A saved shortcut can keep the original #import address.
+ if(S.all.list.some(function(item){return item.received})){
+   if(S.mode==='example')endExample();
+   go('trip');
+   if(!standalone())toast('Для другой поездки нажми ⋯ → «Загрузить поездку от друга»',4500);
+   return
+ }
  importHelp()
 }
 window.addEventListener('hashchange',importRoute);
@@ -1080,8 +1087,54 @@ async function readCopy(text,key){try{var o=JSON.parse(text);if(!o||typeof o!=='
   if(!key&&crypto.subtle)key=await receipt(text);if(previous(key))return;
   inlinePhotos(d,files);var nd=migrate(d);JSON.stringify(nd);PENDING={all:false,received:key,d:nd,files:files};applyOpen()}
   catch(e){PENDING=null;toast(BAD_FILE,5000)}}
+// The route and its photos must survive together, even if the app closes.
+var importing=false;
+function commitTrip(next,blobs){
+ return new Promise(function(resolve,reject){
+   var tr;
+   try{
+     tr=DB.transaction(['state','files'],'readwrite');
+     tr.onabort=function(){reject(tr.error||new Error('abort'))};
+     tr.oncomplete=function(){resolve()};
+     var files=tr.objectStore('files'),state=tr.objectStore('state');
+     Object.keys(blobs).forEach(function(k){files.put(blobs[k],k)});
+     state.put(next,SKEY);
+     var check=state.get(SKEY);
+     check.onsuccess=function(){
+       var stored=check.result;
+       if(!stored||stored.cur!==next.cur||!stored.list.some(function(x){return x.id===next.cur}))tr.abort()
+     }
+   }catch(err){if(tr)try{tr.abort()}catch(ignore){}reject(err)}
+ })
+}
+async function storeReceived(P,blobs){
+ if(importing)return;
+ if(NOSAVE||!LOADED){toast('Нет доступа к памяти. Открой Туристик со значка и попробуй снова.',6500);return}
+ var e=newEntry(P.d),next={v:3,list:S.all.list.slice(),cur:e.id};
+ if(P.received)e.received=P.received;
+ var pos=next.list.indexOf(entry(S.all.cur));
+ if(pos>=0&&isEmpty(next.list[pos].d))next.list[pos]=e;else next.list.push(e);
+ var json=JSON.stringify(next);
+ importing=true;clearTimeout(saveT);
+ sheet('<p class="nt" role="status">Сохраняю поездку…</p>');
+ try{
+   if(LSMODE){
+     localStorage.setItem(LSK3,json);
+     if(localStorage.getItem(LSK3)!==json)throw Error('storage')
+   }else await commitTrip(next,blobs)
+ }catch(err){
+   importing=false;closeSheet();schedSave();
+   sheet(sh('Поездка не сохранена','')+'<p class="kick">'+(isQuota(err)?'Освободи место на телефоне.':'Проверь, разрешено ли приложению хранить данные.')+' Остальные поездки на месте.</p>');
+   return
+ }
+ S.all=next;lastJSON=json;openTrip(e.id);importing=false;
+ Object.keys(blobs).forEach(function(k){BLOBS[k]=blobs[k];URLS[k]=URL.createObjectURL(blobs[k])});
+ go('trip');
+ toast(LSMODE&&Object.keys(blobs).length?'Маршрут сохранён без фото. Оставь исходный файл у себя.':standalone()?'Поездка сохранена. Дальше открывай Туристик со значка.':'Поездка сохранена в этом браузере. Открывай её в «Моих поездках».',4800)
+}
 function applyOpen(){var P=PENDING;PENDING=null;if(!P)return;remapIds(P.all?P.list.map(function(e){return e.d}):[P.d],P.files);
   var blobs={};Object.keys(P.files).forEach(function(id){try{var b=dataUrlBlob(P.files[id]);if(b)blobs[id]=b}catch(e){}});
+  if(!P.all)return storeReceived(P,blobs);
   var oldAll=S.all,oldCur=S.all.cur,oldList=S.all.list.slice(),oldJ=lastJSON,mem=NOSAVE||LSMODE||!DB;
   var w=mem?Promise.resolve():tx('files','readwrite',function(st){var q;Object.keys(blobs).forEach(function(id){q=st.put(blobs[id],id)});return q});
   w.then(function(){Object.keys(blobs).forEach(function(id){BLOBS[id]=blobs[id];if(URLS[id])URL.revokeObjectURL(URLS[id]);URLS[id]=URL.createObjectURL(blobs[id])});
@@ -1119,7 +1172,7 @@ function endExample(){if(S.mode!=='example')return;exPhotos().forEach(function(x
 $('#fab').addEventListener('click',function(){if(S.screen==='money')spendForm();else if(S.screen==='places'||S.screen==='food')addForm('place',null,null,S.screen==='food');else if(!getDays().length)tripForm('ev');else addForm('ev')});
 var DELBK=null;
 document.addEventListener('click',function(ev){var del=ev.target.closest('[data-act=fdel],[data-act=ndel],[data-act=sdel]');if(del&&!del.dataset.sure){var c=document.createElement('div');c.className='acts';c.id='delask';c.innerHTML='<p class="kick" style="text-align:center;margin-bottom:10px">Удалить?</p><button class="btn" data-act="'+del.dataset.act+'" data-sure="1"'+(del.dataset.i!=null?' data-i="'+esc(del.dataset.i)+'"':'')+'>Да, удалить</button><button class="lnk c" data-act="nodel">Не удалять</button>';DELBK=del;del.replaceWith(c);ev.stopImmediatePropagation();return}},true);
-document.addEventListener('click',function(ev){var el=ev.target.closest('[data-act],[data-go],[data-day],[data-ev],[data-stay],[data-item],[data-note],[data-trip],[data-plan],[data-cat],[data-add],[data-dch],[data-spc],[data-bcur],[data-sp],[data-view],[data-thx],[data-paid]');if(!el)return;var d=el.dataset;
+document.addEventListener('click',function(ev){if(importing)return;var el=ev.target.closest('[data-act],[data-go],[data-day],[data-ev],[data-stay],[data-item],[data-note],[data-trip],[data-plan],[data-cat],[data-add],[data-dch],[data-spc],[data-bcur],[data-sp],[data-view],[data-thx],[data-paid]');if(!el)return;var d=el.dataset;
 
   if(d.go){go(d.go);return}
   if(d.day!=null){S.day=+d.day;dayMem(S.day);render(true);return}
@@ -1221,7 +1274,7 @@ document.addEventListener('change',function(ev){var t=ev.target;
   if(t.id==='fPhoto'&&t.files[0]&&photoFor){var p=photoFor;photoFor=null;shrink(t.files[0],1000).then(function(b){return addBlob(b,S.mode==='example'?uid('ex'):null)}).then(function(id){if(p.cover)S.d.trip.cover=id;else{var f=find(p.id);if(f){f.it.photo=id;delete f.it.photoCredit}}closeSheet();render(true)},function(){toast('Не получилось открыть это фото')})}
   if(t.id==='fNote'&&t.files.length&&F&&F.k==='note'){var fs=[].slice.call(t.files);toast('Добавляю фото…');fs.reduce(function(pr,file){return pr.then(function(){return shrink(file,1600).then(function(b){return addBlob(b,S.mode==='example'?uid('ex'):null)}).then(function(id){F.photos.push(id);refreshNoteThumbs()},function(){toast('Одно фото не открылось')})})},Promise.resolve()).then(function(){toast('Фото добавлены')})}
   if(t.id==='fOpen'&&t.files[0]){var r=new FileReader();r.onload=function(){readCopy(r.result)};r.onerror=function(){toast('Не получилось прочитать файл')};r.readAsText(t.files[0])}});
-window.addEventListener('keydown',function(e){if(e.key==='Escape'){if(V)closeViewer();else closeSheet()}else if(V&&e.key==='ArrowRight')viewStep(1);else if(V&&e.key==='ArrowLeft')viewStep(-1)});
+window.addEventListener('keydown',function(e){if(importing)return;if(e.key==='Escape'){if(V)closeViewer();else closeSheet()}else if(V&&e.key==='ArrowRight')viewStep(1);else if(V&&e.key==='ArrowLeft')viewStep(-1)});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')saveNow()});
 window.addEventListener('pagehide',function(){saveNow()});
 window.addEventListener('online',function(){if(!$('#sheetWrap').classList.contains('open'))render(true)});
@@ -1243,10 +1296,13 @@ function start(warn){var tk=(location.hash||'').replace('#','');if(tk==='days')t
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(!$('#sheetWrap').classList.contains('open'))render(true)})}
 // Сохранять разрешено только после успешного чтения базы (LOADED). Сбой чтения — NOSAVE: пустое поверх сохранённого не пишем.
 // r.trips — все поездки (новая схема); r.main — одна поездка прежних версий: становится первой поездкой, сама запись не трогается.
-function boot(r){var raw='';if(r.trips){raw=JSON.stringify(r.trips);S.all=migrateAll(JSON.parse(raw))}
+function boot(r){var raw='';
+  // Recover a local-only import when IndexedDB first becomes available.
+  if(!LSMODE&&!r.trips&&!r.main){try{var backup=localStorage.getItem(LSK3);if(backup){S.all=migrateAll(JSON.parse(backup));r.trips=S.all;raw='fallback'}}catch(ignore){}}
+  var fallback=raw==='fallback';if(r.trips){raw=JSON.stringify(r.trips);S.all=migrateAll(JSON.parse(raw))}
   else if(r.main){var e=newEntry(migrate(JSON.parse(JSON.stringify(r.main))));S.all={v:3,cur:e.id,list:[e]}}
   else S.all=freshAll();
-  openTrip(S.all.cur);lastJSON=raw;LOADED=true;start(LSMODE);if(JSON.stringify(S.all)!==raw)schedSave();gc()}
+  openTrip(S.all.cur);lastJSON=fallback?'':raw;LOADED=true;start(LSMODE);if(fallback||JSON.stringify(S.all)!==raw)schedSave();gc()}
 function bootFail(){LOADED=false;S.all=freshAll();openTrip(S.all.cur);nosave();try{start(LSMODE)}catch(e){}toast(READ_FAIL,8000)}
 openDB().then(function(db){DB=db;return Promise.all([tx('state','readonly',function(st){return st.get(SKEY)}),tx('state','readonly',function(st){return st.get('main')}),allFiles()]).then(function(r){
     Object.keys(r[2]).forEach(function(k){BLOBS[k]=r[2][k];URLS[k]=URL.createObjectURL(r[2][k])});return {trips:r[0],main:r[1]}})},
