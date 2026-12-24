@@ -288,6 +288,14 @@ textarea.inp{resize:vertical;line-height:1.4}
 .sh .editPen{margin-right:-12px;display:grid;place-items:center}
 .wkg img{display:block;width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
 .wkg button{position:relative}
+.linkedNote{position:relative;padding-right:44px;font-size:17px;line-height:1.45;min-height:44px}
+.linkedNote,.nt{white-space:pre-wrap;overflow-wrap:anywhere}
+.linkedNote button{position:absolute;inset:0;width:100%;text-align:right;color:var(--mute);padding:0 10px}
+.noteLink{position:relative;z-index:1;text-decoration:underline;text-underline-offset:3px;color:var(--terra)}
+.istLinks{display:grid;grid-template-columns:1.28fr 1fr;gap:8px;margin:16px 0 0}
+.istLinks button{min-height:44px;padding:7px 4px;color:#974421;border:1px solid #c9b9a3;border-radius:12px;text-align:center;font-size:clamp(13px,3.8vw,16px);font-weight:500}
+.istLinks button:active,.noteLink:active{background:#e8dac7}
+#tripNotes{scroll-margin-top:54px}
 </style>
 </head>
 <body>
@@ -471,6 +479,24 @@ function setOpt(x,k,v){if(v!==undefined)x[k]=v}
 function tCred(c){if(!c||typeof c!=='object'||Array.isArray(c))return undefined;var u=tStr(c.url);if(!/^https:\/\/(?:commons\.wikimedia\.org\/|(?:www\.)?flickr\.com\/photos\/)/.test(u))u='';
   var o={author:tStr(c.author).slice(0,120),license:tStr(c.license).slice(0,60),url:u};return o.author||o.license||o.url?o:undefined}
 // у заметок больше нет названия: старое название, если оно не начало текста, ставим первой строкой
+function noteHTML(value){
+  var text=String(value||''),out='',pos=0;
+  var re=/(^|[\s(\[«"'“—:])((?:https?:\/\/|www\.)[^\s<>"«»“”]+|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/?#][^\s<>"«»“”]*)?)/gi,m;
+  while((m=re.exec(text))){
+    var start=m.index+m[1].length,raw=m[2].replace(/[.,;:!?…'’\]]+$/g,'');
+    while(raw.endsWith(')')&&raw.split(')').length>raw.split('(').length)raw=raw.slice(0,-1);
+    var url=U(isUrl(raw)?raw:'https://'+raw);
+    if(!url||!/^https?:$/.test(url.protocol)||url.username||url.password)continue;
+    out+=esc(text.slice(pos,start))+'<a class="noteLink" target="_blank" rel="noopener noreferrer" href="'+esc(url.href)+'">'+esc(S.mode==='example'&&url.hostname==='perapalace.com'&&url.pathname==='/en/restaurants/patisserie-de-pera/'?'Кондитерская при отеле':S.mode==='example'&&url.hostname==='sehirhatlari.istanbul'&&url.pathname.endsWith('/kadikoy-karakoy-163')?'Расписание паромов':raw)+'</a>';
+    pos=start+raw.length
+  }
+  return out+esc(text.slice(pos))
+}
+function noteRow(x,i){
+  var html=noteHTML(x.text);
+  if(!html.includes('<a '))return '<button class="infob" data-note="'+i+'">'+(html?'<span>'+html+'</span>':'<span class="q">Заметка с фото</span>')+'</button>';
+  return '<div class="linkedNote"><div>'+html+'</div><button data-note="'+i+'" aria-label="Изменить заметку"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg></button></div>'
+}
 function noteText(ti,tx){ti=ti.trim();if(!ti)return tx;var a=tx.trim();if(!a)return ti==='Фото'&&arguments[2]?'':ti;
   var n=function(s){return s.replace(/\s+/g,' ').toLowerCase()};return n(a).indexOf(n(ti))===0?tx:ti+'\n'+tx}
 function migrate(d){if(!d||typeof d!=='object'||Array.isArray(d))d={};var seen={},t0=d.trip&&typeof d.trip==='object'&&!Array.isArray(d.trip)?d.trip:{},t={};
@@ -600,12 +626,14 @@ function vTrip(){var d=S.d,t=d.trip,has=!!purl(t.cover);
    '<button class="ttl" data-act="trip"><span class="kick">'+(meta.length?esc(meta.join(' · ')):'Выбери даты')+'</span><h1>'+(t.title?acc(t.title):'<i>Назови</i> поездку')+'</h1></button></div>';
   if(S.mode==='mine'&&isEmpty())h+='<button class="btn main" data-act="example">Посмотреть готовую поездку</button>';
   if(S.mode==='mine'&&needGuide()&&isEmpty())h+='<div class="installHint"><button data-act="guide">Добавить на главный экран</button>'+(platform()==='ios'?'На iPhone поездки в Safari и в приложении хранятся отдельно. После установки начни поездку из приложения.':'')+'</div>';
-  if(S.mode==='example')h+='<button class="lnk" data-go="money">Всего потрачено · '+money(spent())+'</button>';h+=dayBlock();
+  if(S.mode==='example'&&activeDemo===istanbulDemo){
+    h+='<div class="istLinks"><button data-go="food">Подборка ресторанов</button><button data-go="places">Подборка мест</button><button data-go="money">Траты · '+money(spent())+'</button><button data-act="jumpNotes">Заметки</button></div>'
+  }else if(S.mode==='example'&&spent())h+='<button class="lnk" data-go="money">Всего потрачено · '+money(spent())+'</button>';h+=dayBlock();
   var st=d.stays.slice().sort(function(a,b){return (a.from||'')<(b.from||'')?-1:1});
   h+='<div class="srow"><h2 class="sec">Где я <i>живу</i></h2><span>'+(st.length>1?st.length+NB+plural(st.length,'место','места','мест'):'')+'</span></div>';
   h+=st.length?st.map(function(s){var n=nights(s.from,s.to);return '<button class="row" data-stay="'+esc(s.id)+'">'+ph(s,'stay')+'<span><span class="s">'+(s.from?range(s.from,s.to)+(n?' · '+n+NB+plural(n,'ночь','ночи','ночей'):''):'')+laterTag(s)+'</span><div class="t">'+esc(s.name)+'</div></span></button>'}).join(''):'';h+='<button class="lnk" data-add="stay">＋ Добавить отель</button>';
-  h+='<div class="srow"><h2 class="sec"><i>Заметки</i></h2></div>';
-  h+=d.info.length?d.info.map(function(x,i){return '<div class="info"><button class="infob" data-note="'+i+'">'+(x.text?'<span>'+esc(x.text)+'</span>':'<span class="q">Заметка с фото</span>')+'</button>'+thumbs(x.photos,'n'+i,false)+'</div>'}).join(''):'';
+  h+='<div class="srow" id="tripNotes"><h2 class="sec"><i>Заметки</i></h2></div>';
+  h+=d.info.length?d.info.map(function(x,i){return '<div class="info">'+noteRow(x,i)+thumbs(x.photos,'n'+i,false)+'</div>'}).join(''):'';
   h+='<button class="lnk" data-add="note">＋ Добавить заметку</button>';
   return h}
 function thumbs(ids,ctx,edit){ids=(ids||[]).filter(function(id){return purl(id)});return '<div class="thumbs"'+(edit?' id="nth"':'')+'>'+ids.map(function(id,j){return '<span class="th"><button class="thumb" data-view="'+ctx+':'+j+'"'+bg(id)+' aria-label="Открыть фото"></button>'+(edit?'<button class="thx" data-thx="'+j+'" aria-label="Убрать фото">×</button>':'')+'</span>'}).join('')+'</div>'}
@@ -660,6 +688,7 @@ function spendRows(){var r=S.d.spends.map(function(s,i){return {date:s.date||'',
 function vMoney(){var t=S.d.trip,tot=spent(),c=cats();
   var due=S.d.stays.reduce(function(n,s){return n+remainder(s)},0);
   var h='<header class="hdr"><button class="lnk" style="float:right" data-act="bset">Валюта · '+CUR[cur()]+'</button><p class="kick">Потрачено</p></header><div class="money"><div class="bigsum">'+money(tot)+'</div>'+(rub(tot)?'<p>'+rub(tot)+'</p>':'')+(due?'<p>Осталось за жильё · '+money(due)+'</p>':'')+'</div>';
+  if(S.mode==='example'&&activeDemo===istanbulDemo)h+='<p class="quiet">Суммы для примера</p>';
   h+='<div class="sbar">'+(tot?c.map(function(b,i){return '<span style="width:'+(factOf(b.cat)/tot*100)+'%;background:'+BCOL[i%BCOL.length]+'"></span>'}).join(''):'')+'</div>';
   h+='<div class="cats">'+c.map(function(b,i){var fa=factOf(b.cat);
 
@@ -675,7 +704,7 @@ function render(keep){var y=window.scrollY,h;try{h=VIEWS[S.screen]()}catch(e){h=
   $('#tabs').innerHTML=TABS.map(function(t){var on=t[0]===S.screen;return '<button data-go="'+t[0]+'" class="'+(on?'on':'')+'"'+(on?' aria-current="page"':'')+'>'+t[1]+'</button>'}).join('');
   var nb=$('#nsbar');if(nb)nb.hidden=!NOSAVE;var ex=$('#exbar');ex.hidden=S.mode!=='example';ex.style.display=S.mode==='example'?'flex':'';
   if(keep)window.scrollTo(0,y);schedSave()}
-function go(s){if(s==='days')s='trip';S.screen=s;if(s==='trip')S.day=pickDay();closeSheet();render();window.scrollTo(0,0);try{history.replaceState(null,'','#'+s)}catch(e){}}
+function go(s){if(s==='days')s='trip';S.screen=s;if(s==='trip')S.day=pickDay();closeSheet();render();window.scrollTo(0,0);try{history.replaceState(null,'','#'+(S.mode==='example'&&activeDemo===istanbulDemo?'istanbul'+(s==='trip'?'':'-'+s):s))}catch(e){}}
 
 /* ---------- окна ---------- */
 var backCard=null,dragSheet=null;
@@ -745,21 +774,21 @@ function stayCard(id){var s=find(id).it,n=nights(s.from,s.to),pr=+s.price||0;
   sheet(sph(s,'stay')+credLine(s)+
    sh(esc(s.name),'')+'<p class="kick">'+(s.from?range(s.from,s.to)+(n?' · '+n+NB+plural(n,'ночь','ночи','ночей'):''):'')+laterTag(s)+'</p>'+
    '<div class="dl">'+dlRow('Адрес',esc(s.address))+dlRow('Заезд и выезд',(s.checkin?'заезд с '+esc(s.checkin):'')+(s.checkout?', выезд до '+esc(s.checkout):''))+dlRow('Телефон',s.phone?'<a href="tel:'+esc(s.phone.replace(/[^+\d]/g,''))+'">'+esc(s.phone)+'</a>':'')+dlRow((s.links||[]).length>1?'Ссылки':'Ссылка',linksHtml(s.links))+dlRow('Цена',pr?money(pr)+(rub(pr)?' · '+rub(pr):'')+(s.paid?' · <span style="color:var(--olive)">оплачено</span>':' · оплачено '+money(paidSum(s))+' · осталось '+money(remainder(s))):'')+'</div>'+
-   (s.notes?'<p class="nt">'+esc(s.notes)+'</p>':'')+
+   (s.notes?'<p class="nt">'+noteHTML(s.notes)+'</p>':'')+
    '<div class="acts">'+(remainder(s)?'<button class="btn main" data-act="settle" data-id="'+esc(s.id)+'">Доплатить '+money(remainder(s))+'</button>':'')+mapBtn(s)+'</div><button class="lnk c" data-act="edit" data-id="'+esc(s.id)+'">Изменить</button>'+offLine())}
 
 function itemCard(id){var f=find(id),x=f.it,pl=planned(x.id);
   sheet(sph(x,f.k)+credLine(x)+
    cardTitle(x)+'<div class="ln" style="display:flex;justify-content:space-between;align-items:center"><span class="kick">'+esc(x.cat||'')+(f.k==='rest'&&x.cuisine?' · '+esc(x.cuisine):'')+laterTag(x)+'</span></div>'+
    '<div class="dl">'+dlRow('Адрес',esc(x.address))+dlRow('Часы',esc(x.hours))+dlRow(f.k==='rest'?'Средний чек':'Билет',f.k==='rest'?(x.check?money(x.check):''):(x.price!=null&&x.price!==''?(+x.price?money(+x.price):'бесплатно'):''))+cardLinks(x)+'</div>'+
-   (x.notes?'<p class="nt">'+esc(x.notes)+'</p>':'')+
+   (x.notes?'<p class="nt">'+noteHTML(x.notes)+'</p>':'')+
    (pl?'<p class="dist">В программе: '+dmon(pl)+'</p>':'')+
    '<div class="acts"><button class="btn main" data-act="toDay" data-id="'+esc(x.id)+'">В программу дня</button>'+'</div><button class="lnk c" data-act="payitem" data-id="'+esc(x.id)+'">Записать трату</button>'+offLine())}
 
 function evCard(i){var day=getDays()[S.day],e=day.events[i],f=e.ref?find(e.ref):null,it=f&&f.it;
   sheet(sh(esc(e.title),'')+'<p class="kick">'+dmon(day.date)+(e.time?', '+esc(e.time):'')+(e.duration?' · '+esc(e.duration):'')+'</p>'+
    '<div class="dl">'+dlRow('Адрес',esc((it&&it.address)||e.address))+dlRow('Часы',esc(it&&it.hours))+dlRow('Сумма',e.expense?exampleCost(e):e.price?money(e.price):'')+dlRow('Ссылка',linksHtml(e.links))+'</div>'+
-   (e.notes?'<p class="nt">'+esc(e.notes)+'</p>':'')+
+   (e.notes?'<p class="nt">'+noteHTML(e.notes)+'</p>':'')+
    '<div class="acts"><button class="btn" data-act="evedit" data-i="'+i+'">Изменить</button></div>'+(e.expense?'':!f||f.k!=='stay'?'<button class="lnk c" data-act="payevent" data-i="'+i+'">Записать трату</button>':'')+(it?'<button class="lnk c" data-'+(f.k==='stay'?'stay':'item')+'="'+esc(it.id)+'">Открыть '+(f.k==='stay'?'отель':'место')+'</button>':''))}
 
 function mapPick(id){var f=find(id),it=f.it;
@@ -1336,12 +1365,18 @@ function delTrip(){var e=entry(S.all.cur);if(!e)return;var oldList=S.all.list.sl
   var done=function(){closeSheet();go(last?'trip':'trips');toast('Поездка удалена')};
   if(NOSAVE){done();return}
   saveNow(true).then(function(){return gc()}).then(done,function(er){S.all.list=oldList;openTrip(oldCur);lastJSON=oldJ;render(true);if(isQuota(er))warnQuota();else toast('Не получилось удалить — поездка на месте',6000)})}
-function exPhotos(){return (window.DEMO&&window.DEMO.photos)||[]}
-function startExample(){saveNow().catch(function(){});exPhotos().forEach(function(x){URLS[x.id]=x.file;if(/^https?:$/.test(location.protocol))fetch(x.file).catch(function(){})});
-  S.mine=S.d;S.d=migrate(clone(window.DEMO));var days=S.d.days;
+var istanbulDemo={"v":2,"photos":[{"id":"ist-balat","title":"Balat houses.jpg","author":"Antoloji","license":"CC BY-SA 4.0","url":"https://commons.wikimedia.org/wiki/File:Balat_houses.jpg","file":"istanbul/balat.jpg"},{"id":"ist-blue","title":"Istanbul (34223582516) (cropped).jpg","author":"Pedro Szekely from Los Angeles, USA","license":"CC BY-SA 2.0","url":"https://commons.wikimedia.org/wiki/File:Istanbul_(34223582516)_(cropped).jpg","file":"istanbul/blue.jpg"},{"id":"ist-bridge","title":"Galata Bridge from Galata Tower.JPG","author":"Rrburke","license":"CC BY-SA 3.0","url":"https://commons.wikimedia.org/wiki/File:Galata_Bridge_from_Galata_Tower.JPG","file":"istanbul/bridge.jpg"},{"id":"ist-cover","title":"Karaköy ve Galata Kulesi Günbatımı Silüeti.jpg","author":"Hamdigumus","license":"CC0","url":"https://commons.wikimedia.org/wiki/File:Karak%C3%B6y_ve_Galata_Kulesi_G%C3%BCnbat%C4%B1m%C4%B1_Sil%C3%BCeti.jpg","file":"istanbul/cover.jpg"},{"id":"ist-ferry","title":"Emin Kul.jpg","author":"Ail Subway","license":"CC BY 3.0","url":"https://commons.wikimedia.org/wiki/File:Emin_Kul.jpg","file":"istanbul/ferry.jpg"},{"id":"ist-hotel","title":"Pera Palace Hotel Jumeirah - panoramio.jpg","author":"qwesy qwesy","license":"CC BY 3.0","url":"https://commons.wikimedia.org/wiki/File:Pera_Palace_Hotel_Jumeirah_-_panoramio.jpg","file":"istanbul/hotel.jpg"},{"id":"ist-maiden","title":"Istanbul Kız Kulesi (54511155871) (cropped).jpg","author":"Jorge Franganillo","license":"CC BY 2.0","url":"https://commons.wikimedia.org/wiki/File:Istanbul_K%C4%B1z_Kulesi_(54511155871)_(cropped).jpg","file":"istanbul/maiden.jpg"},{"id":"ist-street","title":"Istanbul, İstiklâl Caddesi, 2023.jpg","author":"Antimuonium","license":"CC BY-SA 4.0","url":"https://commons.wikimedia.org/wiki/File:Istanbul,_%C4%B0stikl%C3%A2l_Caddesi,_2023.jpg","file":"istanbul/street.jpg"},{"id":"ist-tea","title":"Turkish tea2.jpg","author":"henribergius","license":"CC BY-SA 2.0","url":"https://commons.wikimedia.org/wiki/File:Turkish_tea2.jpg","file":"istanbul/tea.jpg"}],"trip":{"title":"Стамбул","city":"Стамбул","country":"Турция","currency":"RUB","dateFrom":"2027-05-13","dateTo":"2027-05-16","cover":"ist-cover"},"stays":[{"id":"ih","name":"Pera Palace Hotel","address":"Бейоглу, Стамбул","from":"2027-05-13","to":"2027-05-16","photo":"ist-hotel","links":[{"url":"https://perapalace.com/en/","label":"Сайт отеля"}],"notes":"Попросить тихий номер. В последний день оставить чемоданы на ресепшене.","price":54000,"paid":true}],"places":[{"id":"i1","name":"Истикляль","cat":"Достопримечательности","photo":"ist-street","notes":"Поймать в кадр красный трамвай."},{"id":"i2","name":"Галатский мост","cat":"Достопримечательности","photo":"ist-bridge","notes":"Смотрим, как рыбаки вытягивают лески."},{"id":"i3","name":"Голубая мечеть","cat":"Достопримечательности","photo":"ist-blue","notes":"Встречаемся с гидом у Немецкого фонтана."},{"id":"i4","name":"Балат","cat":"Необычные места","photo":"ist-balat","notes":"Фотограф ждёт у цветных домов на улице Киремит."},{"id":"i5","name":"Паром в Кадыкёй","cat":"Развлечения","photo":"ist-ferry","notes":"Берём чай и садимся на открытой палубе."},{"id":"i6","name":"Девичья башня","cat":"Достопримечательности","photo":"ist-maiden","notes":"Смотрим с набережной Саладжак."}],"restaurants":[{"id":"ir2","name":"Namlı Gurme","cat":"Завтраки","photo":"ist-tea","notes":"Симит, сыры, мёд и турецкий чай.","address":"Каракёй","links":[{"url":"https://namligurme.com.tr/iletisim/","label":"Адрес и контакты"}],"cuisine":"Турецкий завтрак"},{"id":"ir4","name":"Tarihi Sultanahmet Köftecisi","cat":"Обеды","address":"Сиркеджи","notes":"Попробовать кёфте с салатом из фасоли.","links":[{"url":"https://yandex.com/maps/org/historical_sultanahmet_meatball_restaurant_sirkeci/57277151695/","label":"Яндекс Карты"}]},{"id":"ir1","name":"Patisserie de Pera","cat":"Кофейни","notes":"Взять два разных десерта и поделить пополам.","links":[{"url":"https://perapalace.com/en/restaurants/patisserie-de-pera/","label":"Кондитерская"}]},{"id":"ir3","name":"Karaköy Lokantası","cat":"Ужины","address":"Каракёй","notes":"Взять на двоих несколько мезе.","cuisine":"Турецкая кухня","links":[{"url":"https://yandex.com/maps/org/karakoy_lokantasi/244646353476/","label":"Яндекс Карты"}]}],"days":[{"date":"2027-05-13","events":[{"time":"14:00","title":"Заселение","ref":"ih","type":"stay","notes":"Pera Palace Hotel"},{"time":"15:30","title":"Прогулка по Истикляль","ref":"i1","type":"place","notes":"Ищем красный трамвай"},{"time":"18:30","title":"Галатский мост","ref":"i2","type":"place","notes":"Снять закат над Золотым Рогом"},{"time":"20:00","title":"Ужин в Каракёе","ref":"ir3","type":"meal","notes":"Karaköy Lokantası"}]},{"date":"2027-05-14","events":[{"time":"09:30","title":"Султанахмет с гидом","ref":"i3","type":"place","notes":"Встреча у Немецкого фонтана"},{"time":"12:30","title":"Обед в старом городе","ref":"ir4","type":"meal","notes":"Попробовать кёфте"},{"time":"15:00","title":"Цистерна Базилика","ref":"","type":"own","notes":"После прогулки зайти под землю"},{"time":"17:30","title":"Чай и эклеры","ref":"ir1","type":"meal","notes":"Patisserie de Pera"}]},{"date":"2027-05-15","events":[{"time":"08:00","title":"Фотосессия в Балате","ref":"i4","type":"place","notes":"Встречаемся на улице Киремит"},{"time":"10:30","title":"Завтрак в Каракёе","ref":"ir2","type":"meal","notes":"Namlı Gurme"},{"time":"13:00","title":"Паром в Кадыкёй","ref":"i5","type":"place","notes":"Сверить рейс в заметках"},{"time":"18:30","title":"Девичья башня","ref":"i6","type":"place","notes":"Вечер на набережной Саладжак"}]},{"date":"2027-05-16","events":[{"time":"09:00","title":"Кофе в отеле","ref":"ir1","type":"meal","notes":"Выбрать фото со вчерашней съёмки"},{"time":"11:00","title":"Выезд из отеля","ref":"ih","type":"stay","notes":"Оставить багаж на ресепшене"},{"time":"12:00","title":"Египетский базар","ref":"","type":"own","notes":"Купить фисташки и лукум друзьям"},{"time":"15:00","title":"Трансфер в аэропорт","ref":"","type":"own","notes":"Забрать чемоданы в отеле"}]}],"info":[{"id":"in1","text":"После прогулки с гидом — за эклерами в Patisserie de Pera.\nhttps://perapalace.com/en/restaurants/patisserie-de-pera/"},{"id":"in2","text":"На съёмку в Балат беру белую рубашку и красный платок. Попросить фотографа снять нас всех вместе на плёнку."},{"id":"in3","text":"В Кадыкёй плывём с причала Каракёй. Перед выходом сверить расписание паромов.\nhttps://sehirhatlari.istanbul/en/timetables/domestic-trips/inner-istanbul-ferry-lines/kadikoy-karakoy-163"}],"spends":[{"id":"ix0","title":"Трансфер из аэропорта","amount":3200,"cat":"Транспорт","date":"2027-05-13"},{"id":"ix1","title":"Ужин в Каракёе","amount":4100,"cat":"Питание","date":"2027-05-13"},{"id":"ix2","title":"Прогулка с гидом","amount":6500,"cat":"Экскурсии","date":"2027-05-14"},{"id":"ix3","title":"Обед в Сиркеджи","amount":2300,"cat":"Питание","date":"2027-05-14"},{"id":"ix4","title":"Чай и эклеры","amount":1200,"cat":"Питание","date":"2027-05-14"},{"id":"ix5","title":"Фотосессия в Балате","amount":8500,"cat":"Развлечения","date":"2027-05-15"},{"id":"ix6","title":"Завтрак","amount":1700,"cat":"Питание","date":"2027-05-15"},{"id":"ix7","title":"Паром в Кадыкёй","amount":300,"cat":"Транспорт","date":"2027-05-15"},{"id":"ix8","title":"Подарки друзьям","amount":2400,"cat":"Покупки","date":"2027-05-16"}]};
+var activeDemo=window.DEMO;
+function exPhotos(){return activeDemo.photos||[]}
+function exampleMenu(){
+ sheet(sh('Выбери <i>поездку</i>','')+'<button class="pick" data-act="istanbul">Стамбул · 4 дня</button><button class="pick" data-act="suzdal">Новый год в Суздале · 5 дней</button>')
+}
+function startExample(demo){if(S.mode==='example')return;activeDemo=demo||window.DEMO;saveNow().catch(function(){});exPhotos().forEach(function(x){URLS[x.id]=x.file;if(!x.file.startsWith('data:')&&/^https?:$/.test(location.protocol))fetch(x.file).catch(function(){})});
+  S.mine=S.d;S.d=migrate(clone(activeDemo));var days=S.d.days;
   function extra(i,time,id){var s=S.d.spends.find(function(x){return x.id===id});days[i].events.push({time:time,type:'own',title:s.title,notes:'',price:s.amount,expense:id})}
+  if(activeDemo===window.DEMO){
   [['hotel','free','x2'],['x4','x5','free','x6','free'],['x8','x9','x10'],['free','free','x12'],['included','free']].forEach(function(ids,i){ids.forEach(function(id,j){days[i].events[j].expense=id})});
-  extra(0,'09:00','x1');extra(0,'20:00','x3');extra(1,'21:00','x7');extra(2,'14:00','x11');extra(3,'13:00','x13');extra(4,'15:00','x14');
+  extra(0,'09:00','x1');extra(0,'20:00','x3');extra(1,'21:00','x7');extra(2,'14:00','x11');extra(3,'13:00','x13');extra(4,'15:00','x14');}
   days.forEach(function(day){day.events.sort(function(a,b){return a.time.localeCompare(b.time)})});S.mode='example';S.day=0;go('trip')}
 function endExample(){if(S.mode!=='example')return;exPhotos().forEach(function(x){if(URLS[x.id]===x.file)delete URLS[x.id]});Object.keys(BLOBS).forEach(function(id){if(id.indexOf('ex')===0){URL.revokeObjectURL(URLS[id]);delete URLS[id];delete BLOBS[id]}});S.d=S.mine;S.mine=null;S.mode='mine';S.day=0;go('trip')}
 
@@ -1379,7 +1414,10 @@ document.addEventListener('click',function(ev){if(importing)return;var el=ev.tar
    case 'guideoff':ui('guideOff',1);closeSheet();render(true);if(incomingTrip)receiveTrip();break;
    case 'guide':guide();break;
    case 'install':if(DEFER){var de=DEFER;DEFER=null;de.prompt();(de.userChoice||Promise.resolve({})).then(function(r){if(r&&r.outcome==='accepted'){ui('guideOff',1);closeSheet()}else guide()})}break;
-   case 'example':startExample();break;
+   case 'example':exampleMenu();break;
+   case 'jumpNotes':jumpNotes();break;
+   case 'istanbul':startExample(istanbulDemo);break;
+   case 'suzdal':startExample(window.DEMO);break;
    case 'credits':credits();break;
    case 'wiki':wiki(d.id);break;
    case 'wkpick':wikiPick(+d.i);break;
@@ -1476,7 +1514,21 @@ function welcome(){
  function done(){clearTimeout(timer);w.style.opacity='0';w.style.pointerEvents='none';setTimeout(function(){w.remove()},440)}
  var timer=setTimeout(done,4800);w.onclick=done;w.onkeydown=function(e){if(e.key==='Escape')done()};
 }
-function start(warn){var tk=(location.hash||'').replace('#','');if(tk==='days')tk='trip';if(VIEWS[tk])S.screen=tk;if(S.screen==='trip')S.day=pickDay();render();if(LOADED){welcome();importRoute();receiveTrip()}
+function openIstanbul(tk){
+ if(!/^istanbul(?:-(food|places|money|notes))?$/.test(tk))return false;
+ if(S.mode==='example'&&activeDemo!==istanbulDemo)endExample();
+ if(S.mode!=='example')startExample(istanbulDemo);
+ var sub=tk.split('-')[1];
+ go(sub&&sub!=='notes'?sub:'trip');
+ if(sub==='notes')jumpNotes();
+ return true
+}
+function jumpNotes(){
+ $('#tripNotes').scrollIntoView();
+ if(S.mode==='example'&&activeDemo===istanbulDemo)history.replaceState(null,'','#istanbul-notes')
+}
+window.addEventListener('hashchange',function(){if(LOADED&&!importing)openIstanbul(location.hash.slice(1))});
+function start(warn){var tk=(location.hash||'').replace('#','');if(tk==='days')tk='trip';if(VIEWS[tk])S.screen=tk;if(S.screen==='trip')S.day=pickDay();render();if(LOADED){welcome();if(!openIstanbul(tk)){importRoute();receiveTrip()}}
   if(warn)toast('Фото не сохранятся в этом браузере',5000);
 
   if(navigator.storage&&navigator.storage.persist&&!ui('persist')){ui('persist',1);navigator.storage.persist().catch(function(){})}

@@ -1,7 +1,7 @@
 // Туристик: офлайн. Отдаём из кэша сразу, кэш обновляем в фоне.
 // При выпуске новой версии поменяй номер — удалятся только старые кэши Туристика.
 // Данные человека (IndexedDB) service worker не трогает никогда.
-var CACHE = 'turistik-v17';
+var CACHE = 'turistik-v18';
 // Фото примера (primer/) — отдельный кэш: кладём при первом открытии примера, версия приложения его не сбрасывает.
 var PRIMER = 'turistik-primer-1';
 var FILES = ['./', './index.html', './manifest.webmanifest',
@@ -21,7 +21,7 @@ self.addEventListener('fetch', function (e) {
   var req = e.request;
   // Чужие адреса (в том числе поиск фото в Wikimedia Commons) не трогаем и не кэшируем.
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  if (/\/primer\/[^\/]+\.jpg$/.test(new URL(req.url).pathname)) {
+  if (/\/(?:primer|istanbul)\/[^\/]+\.jpg$/.test(new URL(req.url).pathname)) {
     // фото примера не меняются: из кэша, а если нет — из сети и в кэш
     e.respondWith(caches.open(PRIMER).then(function (c) {
       return c.match(req, { ignoreSearch: true }).then(function (h) {
