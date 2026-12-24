@@ -774,8 +774,25 @@ function credLine(x){
   var t=esc([c.author,c.license].filter(Boolean).join(' · ')||'Источник фото');
   return '<details class="photoInfo"><summary aria-label="Об авторе фото">ⓘ</summary><div>'+(c.url?'<a href="'+esc(c.url)+'" target="_blank" rel="noopener noreferrer">'+t+'</a>':t)+'</div></details>'
 }
+function askRemoveCard(id){
+  var f=find(id);if(!canEdit()||!f||f.k==='stay')return;
+  var item=f.it;
+  sheet(sh('Удалить «'+esc(item.name)+'»?','')+
+    (planned(id)?'<p class="kick">Запись в расписании останется.</p>':'')+
+    '<div class="acts"><button class="btn" data-act="cancelRemove">Отмена</button><button class="btn main" data-act="removeCard">Удалить</button></div>');
+  backCard=function(){itemCard(id)};
+  $('#sheet [data-act="removeCard"]').onclick=function(){
+    var current=find(id);if(!canEdit()||!current||current.it!==item)return;
+    var list=current.k==='rest'?S.d.restaurants:S.d.places;
+    var idx=list.indexOf(item);if(idx<0)return;
+    list.splice(idx,1);
+    getDays().forEach(function(day){day.events.forEach(function(e){if(e.ref===id){delete e.ref;e.type='own';if(!e.title)e.title=item.name}})});
+    closeSheet();render(true);toast('Удалено')
+  }
+}
 function cardTitle(x){
-  return '<div class="sh"><h2>'+esc(x.name)+'</h2><button class="x editPen" data-act="edit" data-id="'+esc(x.id)+'" aria-label="Редактировать карточку"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg></button><button class="x" data-act="close" aria-label="Закрыть">×</button></div>'
+  var trash=canEdit()?'<button class="x editPen" data-act="askRemove" data-id="'+esc(x.id)+'" aria-label="'+(isFood(find(x.id))?'Удалить ресторан':'Удалить место')+'"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button>':'';
+  return '<div class="sh"><h2>'+esc(x.name)+'</h2><button class="x editPen" data-act="edit" data-id="'+esc(x.id)+'" aria-label="Редактировать карточку"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg></button>'+trash+'<button class="x" data-act="close" aria-label="Закрыть">×</button></div>'
 }
 function cardLinks(x){
   return (x.links||[]).map(function(l){return isUrl(l.url)?'<div><a target="_blank" rel="noopener noreferrer" href="'+esc(l.url)+'">'+esc(l.label||labelFor(l.url))+'</a></div>':dlRow('Бронь',esc(l.url))}).join('')
@@ -913,11 +930,9 @@ function addForm(k,edit,origK,foodNew){F={k:k,edit:edit||null,day:S.day,parsed:n
     F.food=edit?isFood({k:origK,it:v}):!!foodNew;
     F.links=(v.links||[]).slice();
     F.primary=mapLink(v)||(F.links[0]||{}).url||'';
-    F.keepLink=!!F.primary;
   }
   var body=ta('q',k!=='place'&&(edit||k==='ev')?'Название':'Название или ссылка',q,k==='ev'?'Например, заселение в отель':'Например, Café Miradouro — или вставь ссылку, текст из карт',k==='place'?96:edit||k==='ev'?56:96)+'<p class="got" id="got"></p>'+
     '<div id="nmW" hidden>'+inp('nm','Как назвать?','','ссылку сохраним')+'</div>';
-  if(k==='place'&&F.primary)body+='<div id="savedLink"><button class="lnk" data-act="unlinkPlace">Убрать ссылку · '+esc(host(F.primary))+'</button></div>';
   var det='';
   if(k==='place'){
     var food=F.food,cats=food?FOOD_CATS.filter(function(c){return c!=='Особенные места'}):SEE_CATS;
@@ -931,7 +946,7 @@ function addForm(k,edit,origK,foodNew){F={k:k,edit:edit||null,day:S.day,parsed:n
     if(!edit)body+='<div class="pills"><button data-add="places">Из моих мест</button><button data-add="food">Из ресторанов</button></div>';
     det=inp('price','Стоит, '+CUR[cur()],v.price||'','','number')+inp('address','Адрес',v.address)+ta('notes','Заметка',v.notes);
   }
-  sheet(sh(edit?'Изменить':KT[k==='place'&&F.food?'food':k],'')+body+((k==='place'||k==='stay')&&!edit&&navigator.onLine!==false?'<label class="quiet" style="display:block;margin:10px 0"><input type="checkbox" id="searchPhotos" checked> Искать фото по названию</label>':'')+moreLink(!!edit||k==="stay",det)+'<div class="save"><button class="btn main" data-act="fsave">Сохранить</button></div>'+(edit?'<button class="lnk c" data-act="fdel">Удалить</button>':''));
+  sheet(sh(edit?'Изменить':KT[k==='place'&&F.food?'food':k],'')+body+((k==='place'||k==='stay')&&!edit&&navigator.onLine!==false?'<label class="quiet" style="display:block;margin:10px 0"><input type="checkbox" id="searchPhotos" checked> Искать фото по названию</label>':'')+moreLink(!!edit||k==="stay",det)+'<div class="save"><button class="btn main" data-act="fsave">Сохранить</button></div>'+(edit&&k!=='place'?'<button class="lnk c" data-act="fdel">Удалить</button>':''));
   if(edit&&v.later){$('#f-q').placeholder='Впиши название';}}
 function val(id){var e=$('#f-'+id);return e?e.value.trim():''}
 function coords(s){var m=String(s).match(/(-?\d+[.,]\d+)\s*[,;\s]\s*(-?\d+[.,]\d+)/);return m?{lat:+m[1].replace(',','.'),lng:+m[2].replace(',','.')}:null}
@@ -943,7 +958,7 @@ function fsave(){var mode=$('#paid .on'),dep=mode&&mode.dataset.paid==='2'?numIn
     if(first&&!looksLink(first))P.name=first;
     P.links=[P.links.find(isMapUrl)||P.links[0]];
   }
-  if(k==='place'&&F.keepLink&&!P.links.length)P.links=[F.primary];
+  if(k==='place'&&F.primary&&!P.links.length)P.links=[F.primary];
   var name=P.name||nm,later=false;if(!name&&F.edit&&!F.edit.later)name=F.edit.name||F.edit.title;if(!name){name=NO_NAME;later=true}
   var c=coords(val('coords'))||(P.lat!=null?{lat:P.lat,lng:P.lng}:null);
   if(k==='ev'){var days=getDays();if(!days.length){toast('Сначала выбери даты поездки');return}var e=F.edit||{type:'own'};var from=F.edit?days[S.day]:null;
@@ -1384,10 +1399,11 @@ document.addEventListener('click',function(ev){if(importing)return;var el=ev.tar
 
    case 'dnsave':getDays()[S.day].title=val('dn');closeSheet();render(true);break;
    case 'map':mapPick(d.id);break;
+   case 'askRemove':askRemoveCard(d.id);break;
+   case 'cancelRemove':dismissSheet();break;
    case 'edit':{var f=find(d.id);addForm(f.k==='stay'?'stay':'place',f.it,f.k);backCard=function(){if(f.k==='stay')stayCard(d.id);else itemCard(d.id)};break}
    case 'evedit':{var e=getDays()[S.day].events[+d.i];addForm('ev',e);F.day=S.day;backCard=function(){evCard(+d.i)};break}
    case 'more':$('#moreB').hidden=false;el.remove();break;
-   case 'unlinkPlace':F.keepLink=false;$('#savedLink').hidden=true;if($('#manualAddress'))$('#manualAddress').hidden=false;break
    case 'listadd':addForm('place',null,null,S.screen==='food');break
    case 'addlink':{var w=document.createElement('div');w.innerHTML=lrow();$('#lnks').appendChild(w.firstChild);var li=$$('#lnks .lu');li[li.length-1].focus();break}
    case 'fsave':fsave();break;
@@ -1432,8 +1448,7 @@ document.addEventListener('input',function(ev){var t=ev.target;
   if(t.id==='f-q'&&F&&(F.k==='place'||F.k==='stay'||F.k==='ev')){var q=t.value,P=q&&looksLink(q)?parseInput(q):null;F.parsed=P;$('#got').textContent=P?gotLine(P):'';
     if(F.k==='place'){
       var pasted=!!(P&&P.links.length);
-      if($('#manualAddress'))$('#manualAddress').hidden=F.keepLink||pasted;
-      if($('#savedLink'))$('#savedLink').hidden=!F.keepLink||pasted;
+      if($('#manualAddress'))$('#manualAddress').hidden=!!F.primary||pasted;
     }
     var w=$('#nmW'),need=!!(P&&P.needName&&!(F.edit&&!F.edit.later));if(w){var was=!w.hidden;w.hidden=!need;if(need&&!was&&(!ev.inputType||/Paste|Replacement|Drop/.test(ev.inputType)))$('#f-nm').focus()}}
   if(t.id&&/^f-r(EUR|USD)$/.test(t.id)&&F&&F.k==='conv')$('#cvq').textContent=convQ(F.oc,F.nc);
@@ -1451,9 +1466,12 @@ window.addEventListener('online',function(){if(!$('#sheetWrap').classList.contai
 /* ---------- старт ---------- */
 function welcome(){
  if(document.getElementById('welcome'))return;
- var msg='Привет! Я твой личный ассистент в поездках!',w=document.createElement('button');
+ var lines=['Привет!','Я твой личный','органайзер','для путешествий!'],msg=lines.join(' '),w=document.createElement('button');
  w.id='welcome';w.setAttribute('aria-label','Туристик. '+msg+' Перейти к поездке');
- w.innerHTML='<svg class="country" viewBox="0 0 220 86" aria-hidden="true"><defs><clipPath id="sky"><rect width="220" height="62"/></clipPath><linearGradient id="warm" x2="0" y2="1"><stop stop-color="#f0ad68"/><stop offset="1" stop-color="#c3653d"/></linearGradient></defs><g clip-path="url(#sky)"><circle cx="110" cy="56" r="44" fill="url(#warm)"/></g><path d="M5 62H215M79 69H141M96 76H124" stroke="#bc754d" stroke-width="1.25" stroke-linecap="round"/></svg><i>Туристик</i><div class="greet"><strong><span style="animation-delay:0ms">П</span><span style="animation-delay:50ms">р</span><span style="animation-delay:100ms">и</span><span style="animation-delay:150ms">в</span><span style="animation-delay:200ms">е</span><span style="animation-delay:250ms">т</span><span style="animation-delay:300ms">!</span></strong><span style="animation-delay:440ms">Я</span><span style="animation-delay:467ms"> </span><span style="animation-delay:494ms">т</span><span style="animation-delay:521ms">в</span><span style="animation-delay:548ms">о</span><span style="animation-delay:575ms">й</span><span style="animation-delay:602ms"> </span><span style="animation-delay:629ms">л</span><span style="animation-delay:656ms">и</span><span style="animation-delay:683ms">ч</span><span style="animation-delay:710ms">н</span><span style="animation-delay:737ms">ы</span><span style="animation-delay:764ms">й</span><br><span style="animation-delay:810ms">а</span><span style="animation-delay:837ms">с</span><span style="animation-delay:864ms">с</span><span style="animation-delay:891ms">и</span><span style="animation-delay:918ms">с</span><span style="animation-delay:945ms">т</span><span style="animation-delay:972ms">е</span><span style="animation-delay:999ms">н</span><span style="animation-delay:1026ms">т</span><span style="animation-delay:1053ms"> </span><span style="animation-delay:1080ms">в</span><span style="animation-delay:1107ms"> </span><span style="animation-delay:1134ms">п</span><span style="animation-delay:1161ms">о</span><span style="animation-delay:1188ms">е</span><span style="animation-delay:1215ms">з</span><span style="animation-delay:1242ms">д</span><span style="animation-delay:1269ms">к</span><span style="animation-delay:1296ms">а</span><span style="animation-delay:1323ms">х</span><span style="animation-delay:1350ms">!</span></div><small>Перейти к поездке　→</small>';
+ w.innerHTML='<svg class="country" viewBox="0 0 220 86" aria-hidden="true"><defs><clipPath id="sky"><rect width="220" height="62"/></clipPath><linearGradient id="warm" x2="0" y2="1"><stop stop-color="#f0ad68"/><stop offset="1" stop-color="#c3653d"/></linearGradient></defs><g clip-path="url(#sky)"><circle cx="110" cy="56" r="44" fill="url(#warm)"/></g><path d="M5 62H215M79 69H141M96 76H124" stroke="#bc754d" stroke-width="1.25" stroke-linecap="round"/></svg><i>Туристик</i><div class="greet">'+lines.map(function(line,i){
+   var letters=Array.from(line,function(ch,j){return '<span style="animation-delay:'+([0,440,815,1130][i]+j*(i?27:50))+'ms">'+esc(ch)+'</span>'}).join('');
+   return i===0?'<strong>'+letters+'</strong>':(i>1?'<br>':'')+letters
+ }).join('')+'</div><small>Перейти к поездке　→</small>';
  document.body.appendChild(w);
  function done(){clearTimeout(timer);w.style.opacity='0';w.style.pointerEvents='none';setTimeout(function(){w.remove()},440)}
  var timer=setTimeout(done,4800);w.onclick=done;w.onkeydown=function(e){if(e.key==='Escape')done()};
