@@ -1247,10 +1247,10 @@ async function sendTripFile(f){
  catch(e){if(e.name!=='AbortError')sheet(sh('Отправить <i>поездку</i>','')+'<p class="kick">Скачай PDF и прикрепи его в чате.</p><button class="btn main" data-act="downloadtrip">Скачать PDF</button>')}
 }
 async function sendApp(){
- var url='https://jenrybalko.github.io/turistik/#install',msg='Туристик — личный органайзер для путешествий. Открой ссылку и добавь его на главный экран.';
- try{if(navigator.share){await navigator.share({text:msg,url:url});closeSheet();return}
- await navigator.clipboard.writeText(msg+'\n'+url);closeSheet();toast('Ссылка на Туристик скопирована')}
- catch(e){if(e.name!=='AbortError'){sheet(sh('Ссылка на <i>Туристик</i>','')+'<textarea id="outlink" readonly class="inp">'+esc(url)+'</textarea>');$('#outlink').select()}}
+ var msg='Делюсь с тобой Туристиком ✈️\n\nЭто личный органайзер для путешествий. Все твои планы, любимые места, рестораны и расходы в одном месте.\n\nЗабирай себе 🤍\nhttps://jenrybalko.github.io/turistik/';
+ try{if(navigator.share){await navigator.share({text:msg});closeSheet();return}
+ await navigator.clipboard.writeText(msg);closeSheet();toast('Сообщение скопировано')}
+ catch(e){if(e.name!=='AbortError'){sheet(sh('Поделиться <i>Туристиком</i>','')+'<textarea id="outlink" readonly class="inp">'+esc(msg)+'</textarea>');$('#outlink').select()}}
 }
 var incomingTrip=null,incomingKey='';
 async function receiveTrip(pasted){
