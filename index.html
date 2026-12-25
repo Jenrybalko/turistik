@@ -76,7 +76,13 @@ h2.sec{font-family:var(--serif);font-weight:300;font-size:30px;line-height:1.15}
 .cover{height:270px;margin:0 -16px;color:#fff}
 .cover:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(30,25,18,.25),rgba(30,25,18,0) 30%,rgba(30,25,18,0) 45%,rgba(30,25,18,.5));pointer-events:none}
 .cover .tap{position:absolute;inset:0;z-index:1}
-.cover .hint{position:absolute;left:0;right:0;top:42%;transform:translateY(-50%);text-align:center;z-index:2;pointer-events:none;font-size:17px;opacity:.95}
+.cover.blank{height:auto;min-height:270px;display:flex;flex-direction:column;justify-content:flex-end;padding-top:68px}
+.cover.blank .ttl{position:relative;margin-top:18px}
+.cover.blank .tap{display:flex;align-items:center;justify-content:center;padding-bottom:0}
+.cover .hint{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 16px;border-radius:24px;color:var(--ink);background:var(--bg);font-size:16px;box-shadow:0 3px 14px #39271222}
+.cover .hint svg{color:var(--terra)}
+.cover.blank .tap{position:relative;inset:auto;min-height:66px;flex:1}
+
 .cover .bar{position:absolute;z-index:3;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;padding:6px 8px 0 16px}
 
 .more{width:44px;height:44px;border-radius:50%;font-size:24px;line-height:1;color:#fff;text-align:center}
@@ -296,6 +302,12 @@ textarea.inp{resize:vertical;line-height:1.4}
 .istLinks button{min-height:44px;padding:7px 4px;color:#974421;border:1px solid #c9b9a3;border-radius:12px;text-align:center;font-size:clamp(13px,3.8vw,16px);font-weight:500}
 .istLinks button:active,.noteLink:active{background:#e8dac7}
 #tripNotes{scroll-margin-top:54px}
+.coverInfo{position:relative;z-index:4;height:0;top:-50px;pointer-events:none}
+.coverInfo .photoInfo{margin:0 0 0 auto;width:44px}
+.coverInfo .photoInfo div{position:absolute;right:0;width:min(78vw,310px);padding:12px;background:var(--bg);border-radius:8px}
+.cityForm{display:flex;align-items:end;gap:8px;margin:12px 0}
+.cityForm label{flex:1;min-width:0}
+.cityForm .btn{width:auto;padding:0 16px;min-height:48px}
 </style>
 </head>
 <body>
@@ -306,6 +318,7 @@ textarea.inp{resize:vertical;line-height:1.4}
 <div id="sheetWrap"><div class="bk" data-act="close"></div><div id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="viewer" role="dialog" aria-modal="true"></div>
 <div id="toast"></div>
+<input type="file" id="fCamera" accept="image/*" capture="environment" hidden>
 <input type="file" id="fPhoto" accept="image/*" hidden>
 <input type="file" id="fNote" accept="image/*" multiple hidden>
 <input type="file" id="fOpen" hidden>
@@ -503,7 +516,7 @@ function migrate(d){if(!d||typeof d!=='object'||Array.isArray(d))d={};var seen={
   t.title=tStr(t0.title);t.city=tStr(t0.city);t.country=tStr(t0.country);t.dateFrom=tDate(t0.dateFrom);t.dateTo=tDate(t0.dateTo);if(t.dateFrom&&t.dateTo&&t.dateTo<t.dateFrom)t.dateTo='';
   t.currency=CUR.hasOwnProperty(t0.currency)?t0.currency:'EUR';var r0=t0.rates&&typeof t0.rates==='object'?t0.rates:{};t.rates={EUR:tNum(r0.EUR)||105,USD:tNum(r0.USD)||95};
   t.rate=t.currency==='RUB'?1:(tNum(t0.rate)||t.rates[t.currency]);if(t.currency!=='RUB')t.rates[t.currency]=t.rate;
-  t.budgetTotal=tNum(t0.budgetTotal);t.cover=tRef(t0.cover)||null;
+  t.budgetTotal=tNum(t0.budgetTotal);t.cover=tRef(t0.cover)||null;if(t.cover)setOpt(t,'coverCredit',tCred(t0.coverCredit));t.coverCity=tStr(t0.coverCity);
   var o={v:2,trip:t},src=[];
   function item(x,p){var y={id:tId(x.id,p,seen),cat:tStr(x.cat),name:tStr(x.name)||NO_NAME,address:tStr(x.address),hours:tStr(x.hours),phone:tStr(x.phone),notes:tStr(x.notes),status:MARK.hasOwnProperty(x.status)?x.status:'extra',links:tLinks(x.links)};
     if(!tStr(x.name)||x.later===true)y.later=true;setOpt(y,'photo',tRef(x.photo));if(y.photo)setOpt(y,'photoCredit',tCred(x.photoCredit));src.push([x,y]);return tPt(y,x)}
@@ -607,25 +620,26 @@ var IC={share:'<path d="M12 3v12M8 7l4-4 4 4"/><path d="M8 10H5.5v10.5h13V10H16"
 function svg(k){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[k]+'</svg>'}
 function appIc(){return '<span class="si app" aria-hidden="true">Т<i></i></span>'}
 function step(ic,t){return '<li>'+(ic==='app'?appIc():'<span class="si">'+svg(ic)+'</span>')+'<span>'+t+'</span></li>'}
-function iosSteps(chrome){return '<ol class="steps">'+step('compass','Если открыто в Telegram — нажми ⋯ (или значок компаса) → „Открыть в Safari“')+step('share',chrome?'Нажми „Поделиться“ в адресной строке':'Нажми „Поделиться“ внизу экрана')+step('addh','Выбери „На экран Домой“, потом „Добавить“')+step('app','Дальше открывай Туристик значком')+'</ol><p class="quiet">У значка своя память, отдельная от '+(chrome?'браузера':'Safari')+'. Заполняй уже оттуда.</p>'}
+function iosSteps(chrome){return '<ol class="steps">'+step('compass','Если ссылка открылась в мессенджере, открой её в Safari')+step('share',chrome?'Нажми „Поделиться“ в адресной строке':'Нажми „Поделиться“ в Safari')+step('addh','Выбери „На экран Домой“, потом „Добавить“')+step('app','Дальше открывай Туристик значком')+'</ol><p class="quiet">У значка своя память, отдельная от '+(chrome?'браузера':'Safari')+'. Заполняй уже оттуда.</p>'}
 function andSteps(){if(DEFER)return '<div class="acts"><button class="btn main" data-act="install">Установить Туристик</button></div><ol class="steps">'+step('app','Дальше открывай Туристик значком')+'</ol>';
-  return '<ol class="steps">'+step('open','Если открыто в Telegram — нажми ⋮ → „Открыть в Chrome“')+step('dots','Нажми ⋮ справа вверху')+step('inst','Выбери „Добавить на главный экран“ или „Установить приложение“')+step('app','Дальше открывай Туристик значком')+'</ol>'}
+  return '<ol class="steps">'+step('open','Если ссылка открылась в мессенджере, открой её в Chrome')+step('dots','Нажми ⋮ справа вверху')+step('inst','Выбери „Добавить на главный экран“ или „Установить приложение“')+step('app','Дальше открывай Туристик значком')+'</ol>'}
 function guide(){var k=browserKind(),b;
   if(k==='ios-safari')b=iosSteps(false);else if(k==='ios-other')b=iosSteps(true);else if(k==='android-chrome'||k==='android-other')b=andSteps();
   else b='<h3 class="gh">На iPhone</h3>'+iosSteps(false)+'<h3 class="gh">На Android</h3>'+andSteps();
-  sheet(sh('Поставь <i>на экран</i>','')+'<p class="kick">Так Туристик открывается одним нажатием и работает без интернета.</p>'+b+'<button class="lnk c" data-act="guideoff">Продолжить в браузере</button>');$('#sheet').dataset.guide='1'}
+  sheet(sh('Как установить <i>Туристик</i>','')+'<p class="kick">Так Туристик открывается одним нажатием и работает без интернета.</p>'+b+'<button class="lnk c" data-act="guideoff">Продолжить в браузере</button>');$('#sheet').dataset.guide='1'}
 function needGuide(){return !standalone()&&!ui('guideOff')}
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();DEFER=e;if($('#sheet').dataset.guide==='1'&&$('#sheetWrap').classList.contains('open'))guide()});
 window.addEventListener('appinstalled',function(){ui('guideOff',1);DEFER=null;if($('#sheet').dataset.guide==='1')closeSheet()});
 function vTrip(){var d=S.d,t=d.trip,has=!!purl(t.cover);
   var meta=[];if(t.dateFrom)meta.push(range(t.dateFrom,t.dateTo));var n=nights(t.dateFrom,t.dateTo);if(n)meta.push(n+NB+plural(n,'ночь','ночи','ночей'));
-  var h='<div class="ph cover t5"'+bg(t.cover)+'>'+
-   '<button class="tap" data-act="cover" aria-label="Сменить фото"></button>'+
-   (has||!isEmpty()?'':'<span class="hint">＋ Фото</span>')+
+  var h='<div class="ph cover t5'+(has?'':' blank')+'"'+bg(t.cover)+'>'+
+   '<button class="tap" data-act="cover" aria-label="'+(has?'Сменить фото поездки':'Добавить фото поездки')+'">'+
+   (has?'':'<span class="hint"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg>Добавить фото поездки</span>')+'</button>'+
    '<div class="bar"><button class="mytrips" data-act="trips">Мои поездки</button><i class="brand">Туристик</i><button class="more" data-act="menu" aria-label="Файл путешествия">⋯</button></div>'+
    '<button class="ttl" data-act="trip"><span class="kick">'+(meta.length?esc(meta.join(' · ')):'Выбери даты')+'</span><h1>'+(t.title?acc(t.title):'<i>Назови</i> поездку')+'</h1></button></div>';
+  if(has&&t.coverCredit)h+='<div class="coverInfo">'+credLine({photo:t.cover,photoCredit:t.coverCredit})+'</div>';
   if(S.mode==='mine'&&isEmpty())h+='<button class="btn main" data-act="example">Посмотреть готовую поездку</button>';
-  if(S.mode==='mine'&&needGuide()&&isEmpty())h+='<div class="installHint"><button data-act="guide">Добавить на главный экран</button>'+(platform()==='ios'?'На iPhone поездки в Safari и в приложении хранятся отдельно. После установки начни поездку из приложения.':'')+'</div>';
+  if(S.mode==='mine'&&needGuide()&&!ui('installShown')&&isEmpty())h+='<div class="installHint"><button data-act="guide">Добавить на главный экран</button>'+(platform()==='ios'?'На iPhone поездки в Safari и в приложении хранятся отдельно. После установки начни поездку из приложения.':'')+'</div>';
   if(S.mode==='example'&&activeDemo===istanbulDemo){
     h+='<div class="istLinks"><button data-go="food">Подборка ресторанов</button><button data-go="places">Подборка мест</button><button data-go="money">Траты · '+money(spent())+'</button><button data-act="jumpNotes">Заметки</button></div>'
   }else if(S.mode==='example'&&spent())h+='<button class="lnk" data-go="money">Всего потрачено · '+money(spent())+'</button>';h+=dayBlock();
@@ -851,22 +865,44 @@ function openPics(j){
     return {title:a.title,th:a.url,url:a.foreign_landing_url,author:photoText(a.creator),license:(a.license==='pdm'?'Public domain':a.license==='cc0'?'CC0':'CC '+a.license.toUpperCase())+' '+(a.license_version||'')}
   })
 }
-function wiki(id,auto){
-  var f=find(id);if(!f||!canEdit())return;
-  var x=f.it,name=(x.name||'').trim(),city=(S.d.trip.city||'').trim(),my={id:id,list:[]};
+function coverOptions(){
+ return '<button class="pick" data-act="libraryCover">Медиатека</button><button class="pick" data-act="cameraCover">Сделать фото</button>'
+}
+function coverMenu(){
+ sheet(sh('Фото <i>поездки</i>','')+coverOptions()+(navigator.onLine===false?'<p class="quiet">Для поиска фото города нужен интернет.</p>':'<button class="pick" data-act="cityCover">Выбрать фото города</button>'))
+}
+function cityForm(city){
+ return '<form class="cityForm" id="cityForm">'+inp('coverCity','Город',city,'Стамбул')+'<button class="btn main" type="submit">Найти</button></form>'
+}
+function chooseCity(){
+ var t=S.d.trip,guess=t.coverCity||t.city||t.title||'';
+ if(!t.city&&!t.coverCity&&(/\s/.test(guess.trim())||looksLink(guess)))guess='';
+ sheet(sh('Фото <i>города</i>','')+cityForm(guess));backCard=coverMenu;
+ if(!guess)$('#f-coverCity').focus()
+}
+document.addEventListener('submit',function(e){
+ if(e.target.id!=='cityForm')return;e.preventDefault();
+ var n=val('coverCity');if(!n||n.length>80||looksLink(n)){toast('Укажи название города');return}
+ wiki(null,false,n)
+});
+function wiki(id,auto,coverName){
+  var cover=!!coverName;
+  var f=cover?{it:{name:coverName}}:find(id);if(!f||!canEdit())return;
+  var x=f.it,name=(x.name||'').trim(),city=(S.d.trip.city||'').trim(),my={id:id,list:[],cover:cover,city:name};if(cover)city='';
   if(!city&&x.address&&x.address.includes(',')){
     var tail=x.address.split(',').pop().trim();
     if(/^[а-яёa-zÀ-ž -]{3,48}$/i.test(tail)&&!/(улица|проспект|street|площадь)/i.test(tail))city=tail
   }
-  var title=sh('Выбрать <i>фото</i>',''),buttons=photoButtons(id);
+  var title=cover?sh('Фото <i>города</i>','')+cityForm(name):sh('Выбрать <i>фото</i>',''),buttons=cover?coverOptions():photoButtons(id);
   sheet(title+'<p class="kick" id="photoState">Ищу фото…</p><div class="wkg" id="photos"></div>'+buttons);
-  WK=my;if(!auto)backCard=function(){photoBack(id)};
+  WK=my;if(cover)backCard=coverMenu;else if(!auto)backCard=function(){photoBack(id)};
   var state=$('#photoState'),grid=$('#photos'),ac=new AbortController(),pending=0,finished=false,seen=new Set(),queries=new Set(),ok=0;
   my.stop=function(){clearTimeout(timer);ac.abort()};
   function finish(){
     if(WK!==my||finished)return;
     finished=true;my.stop();
     if(my.list.length)state.textContent=name;
+    else if(cover){state.textContent=ok?'Попробуй другое название города или добавь свой снимок.':'Поиск временно недоступен. Можно добавить свой снимок.';grid.remove()}
     else if(auto){closeSheet();toast('Сохранено');return}
     else {state.textContent=navigator.onLine===false?'Для поиска фото нужен интернет.':ok?'Не нашли фото — можно добавить своё.':'Поиск недоступен — можно добавить своё.';grid.remove();var btn=$('#sheet [data-act="phonephoto"]');btn.className='btn main'}
   }
@@ -879,13 +915,14 @@ function wiki(id,auto){
   function show(o,query){
     if(!/^https:\/\/(?:(?:upload|thumb)\.wikimedia\.org|(?:live|farm\d+)\.staticflickr\.com)\//i.test(o.th)||!tCred(o)?.url||!o.title||!o.license||!(/^(CC (BY|0)|CC0|Public domain|PDM)/i.test(o.license))||/(-NC|-ND|logo|flag|coat of arms|герб|схема|карта|\.svg)/i.test(o.license+' '+o.title))return;
     if(!o.author&&/BY/i.test(o.license))return;
+    if(cover&&/diagram|icon|locator|seal of|emblem|герб|флаг|схема|\.png|\.svg/i.test(o.title))return;
     var words=photoWords(query).split(' ').filter(function(w){return w.length>2}),t=photoWords(o.title);
     if(!words.length)words=[photoWords(query)];
     if(words.filter(function(w){return t.includes(w)}).length<Math.ceil(words.length*.75))return;
     if(seen.has(o.th)||seen.size>=16)return;seen.add(o.th);
     var img=new Image();img.crossOrigin='anonymous';img.referrerPolicy='no-referrer';img.alt=o.title;pending++;
     img.onerror=done;img.onload=function(){
-      if(WK===my&&!finished&&my.list.length<9){
+      if(WK===my&&!finished&&my.list.length<9&&(!cover||img.naturalWidth>=img.naturalHeight)){
         var b=document.createElement('button');b.dataset.act='wkpick';b.dataset.i=my.list.length;b.appendChild(img);grid.appendChild(b);my.list.push(o);state.textContent=name;
         if(my.list.length===9)finish()
       }done()
@@ -899,8 +936,18 @@ function wiki(id,auto){
     if(openWait>Date.now())return;
     request('https://api.openverse.org/v1/images/?q='+encodeURIComponent((n+' '+c).trim())+'&license=by,by-sa,cc0,pdm&mature=false',function(j){ok++;openPics(j).forEach(function(o){show(o,n)})})
   }
-  search(name,city);
   var cities={'москва':'Moscow','париж':'Paris','рим':'Rome','санкт петербург':'Saint Petersburg','стамбул':'Istanbul','бангкок':'Bangkok','лондон':'London','суздаль':'Suzdal','ярославль':'Yaroslavl'};
+  if(cover){
+    var latin=cities[photoWords(name)]||photoLatin(name);
+    search(name,/[а-яё]/i.test(name)?'панорама':'skyline');
+    search(latin,'panorama');
+    searchOpen(latin,'skyline');
+    if(/[а-яё]/i.test(name)&&!cities[photoWords(name)])request('https://ru.wikipedia.org/w/api.php?action=query&origin=*&format=json&redirects=1&prop=langlinks&lllang=en&titles='+encodeURIComponent(name),function(j){
+      var pg=Object.values((j.query||{}).pages||{})[0],enName=pg&&pg.langlinks&&pg.langlinks[0]['*'];search(enName||name,'')
+    });else search(latin,'');
+    return
+  }
+  search(name,city);
   var en=cities[photoWords(city)]||photoLatin(city);
   if(/[а-яё]/i.test(name+' '+city))search(photoLatin(name),en);
   searchOpen(photoLatin(name),en);
@@ -911,7 +958,7 @@ function wiki(id,auto){
 function wikiPick(i){var w=WK,o=w&&w.list[i];if(!o||w.busy)return;w.busy=true;toast('Загружаю фото…');
   var ac=window.AbortController?new AbortController():null,tm=setTimeout(function(){if(ac)ac.abort()},15000);
   fetch(o.th,{signal:ac?ac.signal:undefined,referrerPolicy:'no-referrer',credentials:'omit'}).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){clearTimeout(tm);return b},function(e){clearTimeout(tm);throw e}).then(function(b){return shrink(b,1000)}).then(function(b){return addBlob(b)}).then(function(pid){
-    if(WK!==w)return;var f=find(w.id);if(!f)return;f.it.photo=pid;f.it.photoCredit=tCred({author:o.author,license:o.license,url:o.url});w.stop();WK=null;render(true);photoBack(w.id)},
+    if(WK!==w)return;if(w.cover){S.d.trip.cover=pid;S.d.trip.coverCity=w.city;S.d.trip.coverCredit=tCred(o);closeSheet();render(true);return}var f=find(w.id);if(!f)return;f.it.photo=pid;f.it.photoCredit=tCred({author:o.author,license:o.license,url:o.url});w.stop();WK=null;render(true);photoBack(w.id)},
     function(){w.busy=false;if(WK===w)toast('Не получилось загрузить фото — попробуй ещё раз',5000)})}
 
 
@@ -1121,7 +1168,7 @@ async function linkFor(f){
 // Small independent snapshot. Keep the full file available separately.
 function compactRoute(){
  var d=companion(S.d);
- delete d.trip.cover;
+ delete d.trip.cover;delete d.trip.coverCredit;delete d.trip.coverCity;
  d.info.forEach(function(n){n.photos=[]});d.info=d.info.filter(function(n){return n.text});
  d.days=d.days.filter(function(day){return day.events.length});
  var idMap=new Map(),seq=0;
@@ -1422,7 +1469,9 @@ document.addEventListener('click',function(ev){if(importing)return;var el=ev.tar
    case 'wiki':wiki(d.id);break;
    case 'wkpick':wikiPick(+d.i);break;
    case 'unexample':endExample();break;
-   case 'cover':photoFor={cover:1};$('#fPhoto').value='';$('#fPhoto').click();break;
+   case 'cover':if(canEdit())coverMenu();else{photoFor={cover:1};$('#fPhoto').value='';$('#fPhoto').click()}break;
+   case 'cityCover':chooseCity();break;
+   case 'libraryCover':case 'cameraCover':{var picker=$(d.act==='cameraCover'?'#fCamera':'#fPhoto');photoFor={cover:1};picker.value='';picker.click();break}
    case 'photo':{
      var target=find(d.id);
      if(target&&canEdit()&&!target.it.later&&navigator.onLine!==false){
@@ -1493,7 +1542,7 @@ document.addEventListener('input',function(ev){var t=ev.target;
   if(t.classList&&t.classList.contains('lu')){var lb=t.parentNode.querySelector('.ll');if(lb.dataset.auto==='1')lb.value=t.value.trim()?labelFor(normUrl(t.value)):''}
   if(t.classList&&t.classList.contains('ll'))t.dataset.auto=t.value.trim()?'0':'1'});
 document.addEventListener('change',function(ev){var t=ev.target;
-  if(t.id==='fPhoto'&&t.files[0]&&photoFor){var p=photoFor;photoFor=null;shrink(t.files[0],1000).then(function(b){return addBlob(b,S.mode==='example'?uid('ex'):null)}).then(function(id){if(p.cover)S.d.trip.cover=id;else{var f=find(p.id);if(f){f.it.photo=id;delete f.it.photoCredit}}closeSheet();render(true)},function(){toast('Не получилось открыть это фото')})}
+  if((t.id==='fPhoto'||t.id==='fCamera')&&t.files[0]&&photoFor){var p=photoFor;photoFor=null;shrink(t.files[0],1000).then(function(b){return addBlob(b,S.mode==='example'?uid('ex'):null)}).then(function(id){if(p.cover){S.d.trip.cover=id;delete S.d.trip.coverCredit}else{var f=find(p.id);if(f){f.it.photo=id;delete f.it.photoCredit}}closeSheet();render(true)},function(){toast('Не получилось открыть это фото')})}
   if(t.id==='fNote'&&t.files.length&&F&&F.k==='note'){var fs=[].slice.call(t.files);toast('Добавляю фото…');fs.reduce(function(pr,file){return pr.then(function(){return shrink(file,1600).then(function(b){return addBlob(b,S.mode==='example'?uid('ex'):null)}).then(function(id){F.photos.push(id);refreshNoteThumbs()},function(){toast('Одно фото не открылось')})})},Promise.resolve()).then(function(){toast('Фото добавлены')})}
   if(t.id==='fOpen'&&t.files[0]){var r=new FileReader();r.onload=function(){readCopy(r.result)};r.onerror=function(){toast('Не получилось прочитать файл')};r.readAsText(t.files[0])}});
 window.addEventListener('keydown',function(e){if(importing)return;if(e.key==='Escape'){if(V)closeViewer();else dismissSheet()}else if(V&&e.key==='ArrowRight')viewStep(1);else if(V&&e.key==='ArrowLeft')viewStep(-1)});
@@ -1502,6 +1551,7 @@ window.addEventListener('pagehide',function(){saveNow()});
 window.addEventListener('online',function(){if(!$('#sheetWrap').classList.contains('open'))render(true)});
 
 /* ---------- старт ---------- */
+var pendingGuide=false;
 function welcome(){
  if(document.getElementById('welcome'))return;
  var lines=['Привет!','Я твой личный','органайзер','для путешествий!'],msg=lines.join(' '),w=document.createElement('button');
@@ -1511,7 +1561,16 @@ function welcome(){
    return i===0?'<strong>'+letters+'</strong>':(i>1?'<br>':'')+letters
  }).join('')+'</div><small>Перейти к поездке　→</small>';
  document.body.appendChild(w);
- function done(){clearTimeout(timer);w.style.opacity='0';w.style.pointerEvents='none';setTimeout(function(){w.remove()},440)}
+ function done(){
+   if(w.style.opacity==='0')return;
+   clearTimeout(timer);
+   if(pendingGuide){
+     pendingGuide=false;
+     if(needGuide()&&!$('#sheetWrap').classList.contains('open')){
+       guide();ui('installShown',1);var hint=$('.installHint');if(hint)hint.remove()
+     }
+   }
+   w.style.opacity='0';w.style.pointerEvents='none';setTimeout(function(){w.remove()},440)}
  var timer=setTimeout(done,4800);w.onclick=done;w.onkeydown=function(e){if(e.key==='Escape')done()};
 }
 function openIstanbul(tk){
@@ -1528,7 +1587,7 @@ function jumpNotes(){
  if(S.mode==='example'&&activeDemo===istanbulDemo)history.replaceState(null,'','#istanbul-notes')
 }
 window.addEventListener('hashchange',function(){if(LOADED&&!importing)openIstanbul(location.hash.slice(1))});
-function start(warn){var tk=(location.hash||'').replace('#','');if(tk==='days')tk='trip';if(VIEWS[tk])S.screen=tk;if(S.screen==='trip')S.day=pickDay();render();if(LOADED){welcome();if(!openIstanbul(tk)){importRoute();receiveTrip()}}
+function start(warn){var tk=(location.hash||'').replace('#','');if(tk==='days')tk='trip';if(VIEWS[tk])S.screen=tk;if(S.screen==='trip')S.day=pickDay();render();if(LOADED){pendingGuide=!!platform()&&needGuide()&&!ui('installShown');welcome();if(!openIstanbul(tk)){importRoute();receiveTrip()}}
   if(warn)toast('Фото не сохранятся в этом браузере',5000);
 
   if(navigator.storage&&navigator.storage.persist&&!ui('persist')){ui('persist',1);navigator.storage.persist().catch(function(){})}
